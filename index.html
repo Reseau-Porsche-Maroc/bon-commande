@@ -1167,7 +1167,7 @@ async function lookupStock(){
   if(!LIVE()){r=hasUrl?await viaScript(k):undefined;if(r===undefined){r=fromSnap(k);if(r===undefined){stockSay("Stock non disponible : ouvrez l'application avec votre code d'accès.","w");return}}}
   else{const m=stockMap||await loadStock(false);if(m){const L=m.get(k);r=L?Object.assign({dups:L.length},L[0]):null}else{r=fromSnap(k);if(r===undefined)return}}if(!r){const qi=quotaInfo(k);if(qi&&qi.q.length>1&&qi.q[1]){$("finderBox").hidden=true;finderCur=null;$("vType").value=qi.q[1];$("vExt").value=qi.q[2];$("vInt").value=qi.q[3];if(qi.q[6])$("vVin").value=qi.q[6];showVeh(null,k);
     const c=findCat(qi.q[1]),f=c?c[0]:famOf(qi.q[1]);$("vFam").value=f;fillVar(c?c[1]:"");applyCat();
-    stockSay("Absent de votre stock, renseigné depuis le quota Macan du "+QUOTA.date+" : "+[qi.q[1],qi.q[2],qi.q[3]].filter(Boolean).join(" · ")+" — vérifiez la version, les couleurs et les options.","w");return}
+    stockSay("Absent de votre stock, renseigné depuis le Quota Macan du "+QUOTA.date+" : "+[qi.q[1],qi.q[2],qi.q[3]].filter(Boolean).join(" · ")+" — vérifiez la version, les couleurs et les options.","w");return}
   $("finderBox").hidden=true;finderCur=null;showVeh(null,k);stockSay("N° de commission "+k+" introuvable dans le stock"+(AUTH.role&&AUTH.role!=="admin"?" de votre concession : ce véhicule n'est pas disponible pour votre site, ou il est arrivé après la copie. Vérifiez auprès de la CAC":"")+(SNAP&&(OUTSIDE&&!hasUrl||!stockMap)?" (copie du "+frDate(SNAP.date)+" : un véhicule arrivé depuis n'y figure pas, saisissez-le à la main)":"")+".","w",!(OUTSIDE&&!hasUrl));return}
   $("vType").value=r.model;$("vExt").value=r.ext;$("vInt").value=r.int;$("vVin").value=r.vin||"";const hasOpt=showFinder(k);showVeh(r.st!==undefined?r:findStock(k),k);
   const c=findCat(r.model),f=c?c[0]:famOf(r.model);$("vFam").value=f;fillVar(c?c[1]:"");applyCat();
@@ -1218,7 +1218,7 @@ function quotaInfo(k){const q=k&&QUOTA&&QUOTA.rows&&QUOTA.rows[k];if(!q)return n
 function showVeh(r,k){const c=$("vehCard"),qi=quotaInfo(k);
   if(!r||r.st==null){if(!qi){c.hidden=true;vehState=null;return}
     vehState={k,g:qi.livre?"livre":"autre",al:qi.al,sold:qi.livre};c.className="vcard "+(qi.livre?"vendu":"autre");c.hidden=false;
-    const F=[["Affectation",qi.city],["Suivi quota",qi.suivi],["Source","quota Macan du "+QUOTA.date]].filter(x=>x[1]);
+    const F=[["Affectation",qi.city],["Suivi quota",qi.suivi],["Source","Quota Macan du "+QUOTA.date]].filter(x=>x[1]);
     c.innerHTML=`<span class="badge b-${qi.livre?"livre":"autre"}">Quota Macan</span>`+F.map(([a,b])=>`<div><small class="note">${a}</small><br><strong>${esc(b)}</strong></div>`).join("")+(qi.al?`<p class="al">${qi.livre?"⛔ ":"! "}${esc(qi.al)}</p>`:"");return}
   const g=stGroup(r.st),d=daysIn(r.date),st=r.st||"statut non renseigné",snap=!stockMap&&SNAP&&SNAP.date;
   const own=r.loc===LOCPC[site];const AL={conc:own?"":"Véhicule au stock de la concession « "+(r.loc||"?")+" » (Vendu Stock) : vérifiez avec cette concession avant de le vendre.",libre:snap&&daysIn(SNAP.date.split("-").reverse().join("/"))>3?"Libre au "+frDate(SNAP.date)+" : confirmez la disponibilité auprès du responsable stock avant de signer.":"",
