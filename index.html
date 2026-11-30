@@ -143,7 +143,7 @@ aside{position:sticky;top:16px;align-self:start}
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font:500 15px Inter,sans-serif;min-height:42px;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 .vtable{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 250px)}
-.vtable table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;min-width:1000px}
+.vtable table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;min-width:1080px}
 .vtable th{position:sticky;top:0;background:var(--bg);text-align:left;font:600 15px Archivo,sans-serif;color:var(--ink);padding:12px 10px 6px;border-bottom:0;z-index:1;white-space:nowrap}
 .vtable tr.flt th{top:43px;padding:4px 10px 10px;border-bottom:1px solid var(--line)}
 .vtable tr.flt input,.vtable tr.flt select{margin:0;min-height:34px;padding:5px 10px 5px 28px;border-radius:999px;font-size:14px;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2362626b' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 9px center}
@@ -360,11 +360,6 @@ aside{position:sticky;top:16px;align-self:start}
 
 
 <main class="reg" id="vRzo" hidden>
-  <div class="tile" style="margin-bottom:26px"><h3><span>Fiche technique d'un véhicule</span></h3>
-    <div class="ftrow"><label>N° de commission<input id="ftNo" inputmode="numeric" placeholder="ex. 100071"></label><label>Concession<select id="ftSite"></select></label><button type="button" class="go" id="ftGo" style="width:auto;margin:0">Générer la fiche technique (PDF)</button></div>
-    <div class="ftrow" style="margin-top:10px"><label>Photos (facultatif, jusqu'à 3)<input id="ftPh" type="file" accept="image/*" multiple></label><button type="button" class="linkbtn" id="ftPhX" hidden>Retirer mes photos</button></div>
-    <details class="cfg"><summary>Contact affiché sur la fiche</summary><div class="g" style="margin-top:8px"><label>Nom<input id="ftCn"></label><label>E-mail<input id="ftCm"></label><label>Tél.<input id="ftCt"></label><label>Gsm<input id="ftCg"></label></div></details>
-    <p class="note" id="ftMsg">Même présentation que la fiche Porsche Finder : photos, prix TTC, données du véhicule, équipements, concession et contact.</p></div>
   <div class="rtop"><h2>Gestion RZO · Proformas Sell-in</h2><div class="acts"><button type="button" class="add" id="siNew">Nouvelle proforma Sell-in</button><button type="button" class="add" id="siCsv">Exporter en CSV (Excel)</button></div></div>
   <div class="filters"><label>Concession<select id="sF"><option value="">Toutes</option></select></label><label>Recherche<input id="sQ" placeholder="N° de proforma, modèle, N° de commission"></label><label>Mois<select id="sM"><option value="">Tous</option></select></label><label>Année<select id="sY"><option value="">Toutes</option></select></label></div>
   <div class="kpis" id="sK"></div>
@@ -375,6 +370,11 @@ aside{position:sticky;top:16px;align-self:start}
 </main>
 
 <main class="reg" id="vStock" hidden>
+  <div class="tile" style="margin-bottom:26px"><h3><span>Fiche technique d'un véhicule</span></h3>
+    <div class="ftrow"><label>N° de commission<input id="ftNo" inputmode="numeric" placeholder="ex. 100071"></label><label>Concession<select id="ftSite"></select></label><button type="button" class="go" id="ftGo" style="width:auto;margin:0">Générer la fiche technique (PDF)</button></div>
+    <div class="ftrow" style="margin-top:10px"><label>Photos (facultatif, jusqu'à 3)<input id="ftPh" type="file" accept="image/*" multiple></label><button type="button" class="linkbtn" id="ftPhX" hidden>Retirer mes photos</button></div>
+    <details class="cfg"><summary>Contact affiché sur la fiche</summary><div class="g" style="margin-top:8px"><label>Nom<input id="ftCn"></label><label>E-mail<input id="ftCm"></label><label>Tél.<input id="ftCt"></label><label>Gsm<input id="ftCg"></label></div></details>
+    <p class="note" id="ftMsg">Même présentation que la fiche Porsche Finder : photos, prix TTC, données du véhicule, équipements, concession et contact.</p></div>
   <div class="rtop"><h2>Véhicules neufs en stock</h2><span class="note" id="stkSrc"></span></div>
   <div class="chips" id="stkChips" role="toolbar" aria-label="Statut"></div>
   <div class="vtable"><table><thead><tr><th>N° commission</th><th>Modèle</th><th>Couleur extérieure</th><th>Couleur intérieure</th><th>Emplacement</th><th>Statut</th><th>Entrée en stock</th><th>Jours</th><th>Options</th><th></th></tr>
@@ -1016,7 +1016,7 @@ function toCSV(){const D=x=>x==null||x===""?"":String(x).replace(".",",");
   const H=[REGK==="pf"?"N° de proforma":"N° de bon",REGK==="pf"?"Date":"Date commande","Site","Client","Téléphone","Modèle","Conseiller","Prix HT (MAD)","Taux droit proportionnel","Droit proportionnel HT (MAD)","Frais immatriculation (MAD)","Prix client TTC hors mise en service (MAD)","Total clé en main TTC (MAD)","Solde client (MAD)","Créé le"];
   return "﻿"+[H.map(q).join(";")].concat(filtered().map(r=>[r.no,frDate(r.orderDate),r.city,r.client,r.tel,r.model,r.consultant,D(r.ht),r.rate==null?"":String(Math.round(r.rate*1000)/10).replace(".",",")+" %",D(r.lux),D(r.immat),D(r.hms),D(r.ttc),D(r.due),String(r.createdAt).slice(0,16).replace("T"," ")].map(q).join(";"))).join("\r\n");
 }
-function showView(v){if((v==="rzo"||v==="siform")&&!isAdmin())v="home";const FV={form:"bon",pfform:"pf",siform:"si"};if(FV[v])setMode(FV[v]);const M={home:"vHome",form:"vForm",reg:"vReg",stock:"vStock",rzo:"vRzo"};for(const x in M)$(M[x]).hidden=!(x===v||(x==="form"&&FV[v]));document.querySelector(".bar").style.visibility=FV[v]?"":"hidden";document.querySelectorAll(".views [data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===(v==="siform"?"rzo":v)));if(v==="rzo"){renderRzo();$("ftSite").value=site}store.set("voa.view",v);
+function showView(v){if((v==="rzo"||v==="siform")&&!isAdmin())v="home";const FV={form:"bon",pfform:"pf",siform:"si"};if(FV[v])setMode(FV[v]);const M={home:"vHome",form:"vForm",reg:"vReg",stock:"vStock",rzo:"vRzo"};for(const x in M)$(M[x]).hidden=!(x===v||(x==="form"&&FV[v]));document.querySelector(".bar").style.visibility=FV[v]?"":"hidden";document.querySelectorAll(".views [data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===(v==="siform"?"rzo":v)));if(v==="rzo")renderRzo();if(v==="stock")ftPrep();store.set("voa.view",v);
   if(v==="reg"){renderReg();loadSheetOrders()}if(v==="home"){renderHome();loadSheetOrders()}if(v==="stock")renderStock();
   if((v==="home"||v==="stock")&&LIVE()&&!stockMap)loadStock(false).then(m=>{if(!m)return;if(!$("vHome").hidden)renderHome();if(!$("vStock").hidden)renderStock();refreshVeh()})}
 function regMsg(s){$("regNote").textContent=s;$("sNote").textContent=s}
@@ -1242,7 +1242,7 @@ function renderStock(){const R=scoped(stockRows().filter(r=>r.g!=="livre"&&r.st!
   document.querySelectorAll('#vStock input[data-c]').forEach(i=>{if(document.activeElement!==i)i.value=stkF[i.dataset.c]||""});
   const F=R.filter(r=>(stkG==="all"||r.g===stkG)&&Object.entries(stkF).every(([c,v])=>!v||(c==="loc"?r.loc===v:c==="age"?AGE[v][1](r.days):String(r[c]||"").toLowerCase().includes(String(v).toLowerCase())))).sort((a,b)=>(b.days??-1e5)-(a.days??-1e5)||a.model.localeCompare(b.model));
   const fo=k=>FINDER&&FINDER.rows&&FINDER.rows[k]?FINDER.rows[k].options.length+" options":"—";
-  $("stkBody").innerHTML=F.length?F.map(r=>`<tr><td class="no">${esc(r.k)}</td><td>${esc(r.model)}</td><td>${esc(r.ext)}</td><td>${esc(r.int)}</td><td>${esc(r.loc||"—")}</td><td><span class="badge b-${r.g}">${esc(r.st||"—")}</span></td><td>${esc(r.date||"—")}</td><td class="r${r.days>180?" old":""}">${r.days==null?"—":r.days<0?"à venir":r.days}</td><td>${fo(r.k)}</td><td><button type="button" class="mini" data-use="${esc(r.k)}">Faire un bon</button></td></tr>`).join("")
+  $("stkBody").innerHTML=F.length?F.map(r=>`<tr><td class="no">${esc(r.k)}</td><td>${esc(r.model)}</td><td>${esc(r.ext)}</td><td>${esc(r.int)}</td><td>${esc(r.loc||"—")}</td><td><span class="badge b-${r.g}">${esc(r.st||"—")}</span></td><td>${esc(r.date||"—")}</td><td class="r${r.days>180?" old":""}">${r.days==null?"—":r.days<0?"à venir":r.days}</td><td>${fo(r.k)}</td><td><button type="button" class="mini" data-use="${esc(r.k)}">Faire un bon</button> <button type="button" class="mini" data-fiche="${esc(r.k)}" style="background:var(--side);color:var(--ink)">Fiche</button></td></tr>`).join("")
     :`<tr><td colspan="10" class="empty">${R.length?"Aucun véhicule ne correspond aux filtres.":"Stock indisponible."}</td></tr>`;
   $("stkSrc").textContent=F.length+" véhicule"+(F.length>1?"s":"")+" · "+scopeTxt()+" · "+srcLabel();
   $("stkNote").innerHTML=stkF.age?`Filtre ancienneté : ${AGE[stkF.age][0]} <button type="button" class="linkbtn" data-clr="age">Retirer ce filtre</button>`:"Affichage : "+scopeTxt()+". Pour un autre véhicule, saisissez son N° de commission dans la recherche : son statut s'affiche dans le bon. Triés du plus ancien au plus récent ; les véhicules livrés aux clients ne sont pas affichés ; un N° livré reste signalé dans le bon.";
@@ -1250,7 +1250,7 @@ function renderStock(){const R=scoped(stockRows().filter(r=>r.g!=="livre"&&r.st!
 function useComm(k){if(currentId)loadDraft(null);$("finderBox").hidden=true;finderCur=null;$("commNo").value=k;showView("form");lookupStock();$("commNo").scrollIntoView({block:"center"})}
 $("stkChips").addEventListener("click",e=>{if(e.target.closest("[data-net]")){allNet=!allNet;store.set("voa.allNet",allNet);renderStock();return}const b=e.target.closest("[data-g]");if(!b)return;stkG=b.dataset.g;store.set("voa.stkG",stkG);renderStock()});
 $("vStock").addEventListener("input",e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;stkF[c]=e.target.value;renderStock()});
-$("vStock").addEventListener("click",e=>{const u=e.target.closest("[data-use]"),x=e.target.closest("[data-clr]");if(u)useComm(u.dataset.use);if(x){delete stkF[x.dataset.clr];renderStock()}});
+$("vStock").addEventListener("click",e=>{const fc=e.target.closest("[data-fiche]");if(fc){$("ftNo").value=fc.dataset.fiche;ficheGo();$("ftNo").scrollIntoView({block:"center"});return}const u=e.target.closest("[data-use]"),x=e.target.closest("[data-clr]");if(u)useComm(u.dataset.use);if(x){delete stkF[x.dataset.clr];renderStock()}});
 $("vHome").addEventListener("click",e=>{if(e.target.closest("[data-net]")){allNet=!allNet;store.set("voa.allNet",allNet);renderHome();return}const b=e.target.closest("[data-go]");if(!b)return;const g=b.dataset.go,P=g.split(":"),mo=today().slice(0,7)+"-01";
   if(g==="newpf"){showView("pfform");loadDraft(null);$("finderBox").hidden=true;finderCur=null;$("commNo").focus();return}
   if(g==="new"){showView("form");loadDraft(null);$("finderBox").hidden=true;finderCur=null;showView("form");$("commNo").focus();return}
@@ -1491,6 +1491,8 @@ async function ficheGo(){const k=normCom(val("ftNo"));if(!k){$("ftMsg").textCont
     const np=photos.filter(Boolean).length;$("ftMsg").textContent="Fiche "+fn+" générée"+(np?" avec "+np+" photo(s) — source : "+src+".":src?" sans photos : le serveur d'images Porsche n'a pas répondu. Ajoutez vos photos avec le bouton « Photos ».":" sans photos : véhicule non publié sur Porsche Finder. Ajoutez vos photos avec le bouton « Photos ».")+(fr?"":" Équipements non disponibles (véhicule absent de Porsche Finder).")}
   catch(e){$("ftMsg").textContent=e&&e.code==="declined"?"Téléchargement annulé.":"Génération impossible"+(e&&e.message?" : "+e.message:"")+"."}finally{b.disabled=false;b.textContent=old}}
 $("ftSite").innerHTML=SITES.map(s=>`<option value="${s.id}">${s.city}</option>`).join("");{const c=store.get("voa.ftc")||{};$("ftCn").value=c.n||"";$("ftCm").value=c.m||"";$("ftCt").value=c.t||"";$("ftCg").value=c.g||""}
+function ftPrep(){const L=AUTH.site?SITES.filter(s=>s.id===AUTH.site):SITES;$("ftSite").innerHTML=L.map(s=>`<option value="${s.id}">${s.city}</option>`).join("");$("ftSite").value=L.some(s=>s.id===site)?site:L[0].id;
+  const c=store.get("voa.ftc")||{};if(!c.n&&!c.m){$("ftCn").value=val("scName");$("ftCm").value=val("scMail");$("ftCt").value=val("scTel")}}
 $("ftGo").addEventListener("click",ficheGo);$("ftNo").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ficheGo()}});
 
 /* ---------- Assistant véhicules (sans connexion : répond à partir du stock et de Porsche Finder) ---------- */
