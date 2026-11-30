@@ -362,6 +362,7 @@ aside{position:sticky;top:16px;align-self:start}
 <main class="reg" id="vRzo" hidden>
   <div class="tile" style="margin-bottom:26px"><h3><span>Fiche technique d'un véhicule</span></h3>
     <div class="ftrow"><label>N° de commission<input id="ftNo" inputmode="numeric" placeholder="ex. 100071"></label><label>Concession<select id="ftSite"></select></label><button type="button" class="go" id="ftGo" style="width:auto;margin:0">Générer la fiche technique (PDF)</button></div>
+    <div class="ftrow" style="margin-top:10px"><label>Photos (facultatif, jusqu'à 3)<input id="ftPh" type="file" accept="image/*" multiple></label><button type="button" class="linkbtn" id="ftPhX" hidden>Retirer mes photos</button></div>
     <details class="cfg"><summary>Contact affiché sur la fiche</summary><div class="g" style="margin-top:8px"><label>Nom<input id="ftCn"></label><label>E-mail<input id="ftCm"></label><label>Tél.<input id="ftCt"></label><label>Gsm<input id="ftCg"></label></div></details>
     <p class="note" id="ftMsg">Même présentation que la fiche Porsche Finder : photos, prix TTC, données du véhicule, équipements, concession et contact.</p></div>
   <div class="rtop"><h2>Gestion RZO · Proformas Sell-in</h2><div class="acts"><button type="button" class="add" id="siNew">Nouvelle proforma Sell-in</button><button type="button" class="add" id="siCsv">Exporter en CSV (Excel)</button></div></div>
@@ -1418,6 +1419,22 @@ $("siCsv").addEventListener("click",async()=>{const q=v=>'"'+String(v??"").repla
   const csv="﻿"+[["N° proforma","Date","Concession","Modèle","N° commission","Remise réseau","Achat TTC concessionnaire MES incl. (MAD)","Prix public TTC clé en main (MAD)"].map(q).join(";")].concat(siFiltered().map(r=>[r.no,frDate(r.orderDate),r.city,r.model,r.data&&r.data.commNo,r.siRem!=null?String(Math.round(r.siRem*1000)/10).replace(".",",")+" %":"",D(dTtc(r)),D(r.ttc)].map(q).join(";"))).join("\r\n"),name="Proformas_SellIn_"+today()+".csv";
   try{if(dl){await dl.save({filename:name,data:csv});regMsg("Fichier "+name+" enregistré.")}else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}}catch(e){regMsg("Export impossible.")}});
 
+
+/* ---------- Photos des fiches ---------- */
+let ftUser=[];
+const fileImg=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>loadImg(r.result).then(ok,ko);r.onerror=ko;r.readAsDataURL(f)});
+$("ftPh").addEventListener("change",async e=>{const fs=[...e.target.files].slice(0,3);ftUser=(await Promise.all(fs.map(f=>fileImg(f).catch(()=>null)))).filter(Boolean);$("ftPhX").hidden=!ftUser.length;$("ftMsg").textContent=ftUser.length?ftUser.length+" photo(s) prête(s) : elles seront utilisées sur la prochaine fiche.":"Photos illisibles."});
+$("ftPhX").addEventListener("click",()=>{ftUser=[];$("ftPh").value="";$("ftPhX").hidden=true;$("ftMsg").textContent="Photos retirées : la fiche reprendra les photos Porsche Finder."});
+const colKey=s=>nrm(s).replace(/metal+ise|metallic|\(.*?\)/g,"").split(/\s+/).filter(Boolean).slice(0,2).join(" ");
+const modKey=s=>nrm(s).replace(/\bcpe\b/g,"coupe").replace(/_.*$/,"").replace(/black e\b/,"black edition").replace(/\bbev\b/,"electric").split(/\s+/).filter(w=>w&&w!=="suv").join(" ");
+function similarFinder(k){const r=findStock(k);if(!r||!FINDER||!FINDER.rows)return null;const mk=modKey(r.model),ck=colKey(r.ext);let best=null;
+  for(const [c,f] of Object.entries(FINDER.rows)){if(c===k||!f.imgs||!f.imgs.length)continue;const s=findStock(c);if(!s)continue;if(colKey(s.ext)!==ck)continue;const t=modKey(f.title);
+    if(t===mk){best=c;break}}return best}
+async function cdnImg(id){const u="https://s.images.finder.porsche.com/"+id+"?width=900&format=jpg";
+  try{return await loadImg(u)}catch(_){}try{return await loadImg("https://wsrv.nl/?url="+encodeURIComponent(u)+"&output=jpg&w=900")}catch(_){return null}}
+async function fichePhotos(k){if(ftUser.length)return{photos:ftUser,src:"vos photos",sim:FINDER&&FINDER.rows&&FINDER.rows[k]?null:similarFinder(k)};
+  let fr=FINDER&&FINDER.rows&&FINDER.rows[k],src="Porsche Finder";if(!fr||!fr.imgs||!fr.imgs.length){const s=similarFinder(k);if(!s)return{photos:[],src:""};fr=FINDER.rows[s];src="illustration (même modèle et même couleur, N° "+s+")";var sim=s}
+  const photos=await Promise.all(fr.imgs.slice(0,3).map(cdnImg));return{photos,src,sim:typeof sim==="undefined"?null:sim}}
 /* ---------- Fiche technique (Gestion RZO) ---------- */
 function loadImg(url){return new Promise((ok,ko)=>{const im=new Image(),t=setTimeout(()=>ko(new Error("délai")),9000);im.crossOrigin="anonymous";
   im.onload=()=>{clearTimeout(t);try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);ok({data:c.toDataURL("image/jpeg",.85),w:c.width,h:c.height})}catch(e){ko(e)}};im.onerror=()=>{clearTimeout(t);ko(new Error("image"))};im.src=url})}
@@ -1429,8 +1446,9 @@ function buildFiche(k,photos,opt){opt=opt||{};
   const model=(f&&f.title)||(r&&r.model)||"",cat=findCat(model||(r&&r.model));
   const FUEL={ELECTRIC:"Électrique",PLUG_IN_HYBRID:"Hybride rechargeable",HYBRID:"Hybride rechargeable",PETROL:"Essence",GASOLINE:"Essence",DIESEL:"Diesel"};
   const DRV={ALL_WHEEL_DRIVE:"Transmission intégrale",REAR_WHEEL_DRIVE:"Propulsion",FRONT_WHEEL_DRIVE:"Traction"};
-  let pw="";(f&&f.tech||[]).some(([s,it])=>it.some(([a,b])=>{if(/^Puissance maximale( combinée)?$/i.test(a)){pw=b;return /combin/i.test(a)}return false}));
-  const left=[["Année modèle:",f&&f.my||""],["État du véhicule:","Neuf"],["Carburant:",(f&&FUEL[f.fuel])||(cat?({"Thermique":"Essence","E-Hybride":"Hybride rechargeable","Electrique":"Électrique"}[cat[2]]||cat[2]):"")],["Kilométrage:","0 km"],["Puissance:",pw],["Boîte de vitesse:",[f&&DRV[f.drive],f&&f.trans].filter(Boolean).join(" / ")]].filter(x=>x[1]);
+  const g=f||(opt.sim&&FINDER&&FINDER.rows[opt.sim])||null;
+  let pw="";(g&&g.tech||[]).some(([s,it])=>it.some(([a,b])=>{if(/^Puissance maximale( combinée)?$/i.test(a)){pw=b;return /combin/i.test(a)}return false}));
+  const left=[["Année modèle:",f&&f.my||""],["État du véhicule:","Neuf"],["Carburant:",(g&&FUEL[g.fuel])||(cat?({"Thermique":"Essence","E-Hybride":"Hybride rechargeable","Electrique":"Électrique"}[cat[2]]||cat[2]):"")],["Kilométrage:","0 km"],["Puissance:",pw],["Boîte de vitesse:",[g&&DRV[g.drive],g&&g.trans].filter(Boolean).join(" / ")]].filter(x=>x[1]);
   const right=[["Couleur extérieure:",r&&r.ext||""],["Couleur intérieure:",r&&r.int||""]].filter(x=>x[1]);
   const eq=(f&&f.options||[]).map(o=>o[1]);
   const priceTxt=f&&f.price?f.price.toLocaleString("de-DE")+" MAD":"";
@@ -1439,7 +1457,7 @@ function buildFiche(k,photos,opt){opt=opt||{};
     const lx=(W-37.25)/2;doc.addImage(LH_LOGO,"JPEG",lx,6,37.25,19.04);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(M,23.3,lx-2,23.3);doc.line(lx+39.25,23.3,W-M,23.3);
     let y=32;const pw3=(W-2*M-14)/3,ph=pw3*.75;
     (photos||[]).slice(0,3).forEach((im,i)=>{if(!im)return;const x=M+i*(pw3+7);let w=pw3,h=w*im.h/im.w;if(h>ph){h=ph;w=h*im.w/im.h}doc.addImage(im.data,"JPEG",x+(pw3-w)/2,y+(ph-h)/2,w,h)});
-    if(photos&&photos.some(Boolean))y+=ph+6;
+    if(photos&&photos.some(Boolean)){y+=ph+(opt.illus?3:6);if(opt.illus){doc.setFontSize(6.5);doc.setTextColor(...MUT);doc.text("Photos d'illustration : même modèle et même couleur extérieure.",W/2,y,{align:"center"});y+=3}}
     doc.line(M,y,W-M,y);y+=11;
     doc.setTextColor(...INK);doc.setFont("helvetica","bold");doc.setFontSize(19);doc.text(PT(model),M,y);y+=9;
     doc.setFont("helvetica","normal");doc.setFontSize(15);if(priceTxt)doc.text(PT(priceTxt),M,y);
@@ -1467,10 +1485,10 @@ async function ficheGo(){const k=normCom(val("ftNo"));if(!k){$("ftMsg").textCont
   if(LIVE()&&!stockMap)await loadStock(false);
   const b=$("ftGo");b.disabled=true;const old=b.textContent;b.textContent="Création…";
   try{const fr=FINDER&&FINDER.rows&&FINDER.rows[k];
-    const photos=fr&&fr.imgs&&fr.imgs.length?await Promise.all(fr.imgs.slice(0,3).map(id=>loadImg("https://s.images.finder.porsche.com/"+id+"?width=900&format=jpg").catch(()=>null))):[];
-    const blob=buildFiche(k,photos);if(!blob){$("ftMsg").textContent="N° de commission "+k+" introuvable dans le stock.";return}
+    const {photos,src,sim}=await fichePhotos(k);
+    const blob=buildFiche(k,photos,{illus:/illustration/.test(src),sim});if(!blob){$("ftMsg").textContent="N° de commission "+k+" introuvable dans le stock.";return}
     const fn="Fiche_technique_"+k+".pdf";if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove()}
-    const np=photos.filter(Boolean).length;$("ftMsg").textContent="Fiche "+fn+" générée"+(!fr?" sans photos ni équipements : véhicule non publié sur Porsche Finder.":np===3?" avec ses 3 photos.":np?" avec "+np+" photo(s) sur 3.":" sans photos : le serveur d'images Porsche n'a pas répondu ou refuse l'accès depuis cette page.")}
+    const np=photos.filter(Boolean).length;$("ftMsg").textContent="Fiche "+fn+" générée"+(np?" avec "+np+" photo(s) — source : "+src+".":src?" sans photos : le serveur d'images Porsche n'a pas répondu. Ajoutez vos photos avec le bouton « Photos ».":" sans photos : véhicule non publié sur Porsche Finder. Ajoutez vos photos avec le bouton « Photos ».")+(fr?"":" Équipements non disponibles (véhicule absent de Porsche Finder).")}
   catch(e){$("ftMsg").textContent=e&&e.code==="declined"?"Téléchargement annulé.":"Génération impossible"+(e&&e.message?" : "+e.message:"")+"."}finally{b.disabled=false;b.textContent=old}}
 $("ftSite").innerHTML=SITES.map(s=>`<option value="${s.id}">${s.city}</option>`).join("");{const c=store.get("voa.ftc")||{};$("ftCn").value=c.n||"";$("ftCm").value=c.m||"";$("ftCt").value=c.t||"";$("ftCg").value=c.g||""}
 $("ftGo").addEventListener("click",ficheGo);$("ftNo").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ficheGo()}});
@@ -1513,10 +1531,10 @@ async function botAct(a,k){if(a==="ask"){botAnswer(k);return}
   if(a==="opt"){botVeh(k,"options");return}
   if(a==="fiche"){const fr=FINDER&&FINDER.rows&&FINDER.rows[k];if(!findStock(k)&&!fr){botSay("Fiche impossible : N° "+esc(k)+" introuvable.");return}
     const w=botSay("Je prépare la fiche technique du "+esc(k)+"…");
-    try{const photos=fr&&fr.imgs?await Promise.all(fr.imgs.slice(0,3).map(id=>loadImg("https://s.images.finder.porsche.com/"+id+"?width=900&format=jpg").catch(()=>null))):[];
-      const blob=buildFiche(k,photos,isAdmin()?null:{site,ct:{n:val("scName"),m:val("scMail"),t:val("scTel"),g:""}}),fn="Fiche_technique_"+k+".pdf";
+    try{const {photos,src,sim}=await fichePhotos(k);
+      const blob=buildFiche(k,photos,Object.assign({illus:/illustration/.test(src),sim},isAdmin()?{}:{site,ct:{n:val("scName"),m:val("scMail"),t:val("scTel"),g:""}})),fn="Fiche_technique_"+k+".pdf";
       if(dl)await dl.save({filename:fn,data:blob});else{const x=document.createElement("a");x.href=URL.createObjectURL(blob);x.download=fn;document.body.appendChild(x);x.click();x.remove()}
-      w.innerHTML="📄 Fiche technique <b>"+esc(fn)+"</b> téléchargée"+(fr?"":" (sans photos ni équipements : véhicule non publié sur Porsche Finder)")+"."}catch(e){w.textContent="Fiche impossible : "+(e&&e.message||"erreur")}}}
+      w.innerHTML="📄 Fiche technique <b>"+esc(fn)+"</b> téléchargée"+(photos.some(Boolean)?" avec photos ("+esc(src)+")":" sans photos")+(fr?"":" ; équipements non disponibles (véhicule absent de Porsche Finder)")+"."}catch(e){w.textContent="Fiche impossible : "+(e&&e.message||"erreur")}}}
 function botAnswer(q){const t=String(q||"").trim();if(!t)return;botSay(esc(t),"u");const n=nrm(t);
   const k=(n.match(/\b(\d{5,6})\b/)||[])[1];
   if(/^(aide|help|\?)$|que sais.tu|comment ca marche/.test(n)){botHelp();return}
