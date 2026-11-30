@@ -829,6 +829,8 @@ const SITES=[{id:"casablanca",city:"Casablanca"},{id:"rabat",city:"Rabat"},{id:"
 const SITES_ALL=SITES,SI_IDS=["marrakech","agadir","tanger","rabat"],getSite=id=>SITES_ALL.find(x=>x.id===id)||SITES[0],SI_SITES=SI_IDS.map(getSite);
 const $=id=>document.getElementById(id);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* Remise à zéro réseau : à chaque changement de DATA_EPOCH, chaque poste vide ses registres et brouillons (connexion et réglages conservés). */
+const DATA_EPOCH="2026-11-30b";try{if(localStorage.getItem("voa.epoch")!==DATA_EPOCH){["voa.reg","voa.draft","voa.pfdraft","voa.sidraft","voa.formQueue"].forEach(k=>localStorage.removeItem(k));localStorage.setItem("voa.epoch",DATA_EPOCH)}}catch(_){}
 const ORDER_IDS=["custNo","orderDate","commNo","siRem","vVin","custName","custAddr","custTel","custMail","vFam","vType","pHMS","pType","pCat","immat","vTrans","pTrans","vExt","pExt","vInt","pInt","vYear","vat","bar","mes","dep","trade","fin"];
 const SITE_IDS=[...document.querySelectorAll("[data-site]")].map(e=>e.id);
 let site=store.get("voa.site")||"casablanca", lines={indiv:[],acc:[]};
