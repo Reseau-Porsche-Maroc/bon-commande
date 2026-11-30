@@ -64,12 +64,13 @@ function open(r,key){var w=P.wraps[r];if(!w)return Promise.reject(new Error("acc
   return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(w.iv)},key,b64d(w.ct)).then(function(ck){return crypto.subtle.importKey("raw",ck,"AES-GCM",false,["decrypt"])})
   .then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(P.iv)},k,b64d(P.ct))})
   .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text()})}
-function launch(html){document.open();document.write(html);document.close()}
+function launch(html){launched=true;document.open();document.write(html);document.close()}
 function choices(){$("gSub").textContent="Choisissez votre accès";$("gForm").hidden=true;$("gChoices").hidden=false;
   $("gChoices").innerHTML=SITES.map(function(s){return '<button type="button" data-r="'+s[0]+'">'+s[1]+'<small>Mode concession</small></button>'}).join("")+'<button type="button" class="dir" data-r="admin">Responsable réseau<small>Tout le réseau</small></button>'}
 function ask(r){role=r;$("gChoices").hidden=true;$("gForm").hidden=false;$("gMsg").textContent="";$("gCode").value="";$("gUser").value="porsche-"+r;
   var c=SITES.filter(function(s){return s[0]===r})[0];$("gSub").textContent=r==="admin"?"Responsable réseau : saisissez votre mot de passe":"Concession de "+(c?c[1]:r)+" : saisissez le code d'accès";$("gCode").focus()}
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+var launched=false;
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="bdc-updated"&&!launched)location.reload()})}
 if(!P||!window.crypto||!crypto.subtle||!window.DecompressionStream){$("gSub").textContent="Navigateur non compatible : utilisez une version récente de Chrome, Edge ou Safari.";return}
 $("gChoices").addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(b)ask(b.dataset.r)});
 $("gBack").addEventListener("click",choices);
