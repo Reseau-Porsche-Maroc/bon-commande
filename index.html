@@ -1267,16 +1267,16 @@ async function startAuth(){
 /* ---------- Proforma PDF ---------- */
 const pfName=()=>{const s=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"_").replace(/^_|_$/g,"");return ["Proforma",s(SITES.find(x=>x.id===site).city),s(val("custName")||"client"),currentId||val("orderDate")||today()].join("_")+".pdf"};
 const PT=s=>String(s??"").replace(/[\u00a0\u202f\u2009\u2007]/g," ").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d«»]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2026/g,"...").replace(/œ/g,"oe").replace(/Œ/g,"OE").replace(/[^\x00-\xff]/g,"");
-function buildProforma(){for(const s of [1,.93,.86,.8,.74,.68,.62]){const r=renderProforma(s);if(r.fits)return r.doc.output("blob")}return renderProforma(.58).doc.output("blob")}
-function renderProforma(S){
+function buildProforma(){for(const two of [false,true])for(const s of [1,.95,.9,.85,.8,.75,.7,.66,.62,.58]){const r=renderProforma(s,two);if(r.fits)return r.doc.output("blob")}return renderProforma(.55,true).doc.output("blob")}
+function renderProforma(S,TWO){
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"}),c=calc(),W=210,M=14,RED=[139,26,18],INK=[14,14,18],MUT=[98,98,107],LINE=[220,220,225];
   const F=n=>PT(fmt(n)),V=P(c.vr),cat=findCat(val("vType"));
   const no=currentId||"(non enregistré)",d=frDate(val("orderDate")||today());
   // en-tête
-  doc.setFillColor(...INK);doc.rect(0,0,W,30,"F");doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(22);doc.text("PROFORMA",M,15);
+  const HB=S<1?24:30;doc.setFillColor(...INK);doc.rect(0,0,W,HB,"F");doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(22);doc.text("PROFORMA",M,15);
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(PT(val("coName")||"Porsche Centre"),M,23);
   doc.setFontSize(9.5);[["N° proforma","PF-"+no],["Bon de commande",no],["Date",d]].forEach(([k,v],i)=>{doc.setTextColor(185);doc.text(PT(k),104,11+i*6);doc.setTextColor(255);doc.text(PT(v),W-M,11+i*6,{align:"right"})});
-  let y=38;doc.setTextColor(...INK);
+  let y=HB+8*S;doc.setTextColor(...INK);
   const box=(x,w,title,lines)=>{doc.setFont("helvetica","bold");doc.setFontSize(9*S);doc.setTextColor(...MUT);doc.text(PT(title).toUpperCase(),x,y);doc.setDrawColor(...LINE);doc.line(x,y+1.5,x+w,y+1.5);
     doc.setTextColor(...INK);let yy=y+6.5*S;lines.filter(l=>l&&String(l[0]).trim()).forEach(([t,b])=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize((b?10.5:9.5)*S);doc.splitTextToSize(PT(t),w).forEach(s=>{doc.text(s,x,yy);yy+=4.6*S})});return yy};
   const cw=(W-2*M-8)/2;
@@ -1285,14 +1285,14 @@ function renderProforma(S){
   y=Math.max(y1,y2)+4*S;
   y=box(M,W-2*M,"Votre conseiller",[[[val("scName"),val("scRole")].filter(Boolean).join(" - ")||"—",1],[[val("scTel")&&"Tél. : "+val("scTel"),val("scMail")].filter(Boolean).join("   ·   ")]])+3*S;
   const head=(t)=>{doc.setFont("helvetica","bold");doc.setFontSize(9*S);doc.setTextColor(...MUT);doc.text(PT(t).toUpperCase(),M,y);y+=2};
-  const AT=(o)=>{doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},theme:"plain",pageBreak:"avoid",rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:9.5*S,cellPadding:{top:1.35*S,bottom:1.35*S,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:{bottom:.2}},headStyles:{fontStyle:"bold",textColor:MUT,fontSize:8.5*S}},o));y=doc.lastAutoTable.finalY+7*S};
+  const AT=(o)=>{doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},theme:"plain",pageBreak:"avoid",rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:9.5*S,cellPadding:{top:1.35*S*S*S,bottom:1.35*S*S*S,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:{bottom:.2}},headStyles:{fontStyle:"bold",textColor:MUT,fontSize:8.5*S}},o));y=doc.lastAutoTable.finalY+7*S};
   head("Véhicule");
   const veh=[["Modèle",val("vType")],["Année modèle",val("vYear")],["N° de commission",val("commNo")],["Couleur extérieure",val("vExt")],["Couleur intérieure",val("vInt")],["Transmission",val("vTrans")],["Énergie",cat?cat[2]:""],["Puissance fiscale",cat&&cat[3]?cat[3]+" CV":""]].filter(r=>r[1]);
   const vp=[];for(let i=0;i<veh.length;i+=2)vp.push([veh[i][0],veh[i][1],veh[i+1]?veh[i+1][0]:"",veh[i+1]?veh[i+1][1]:""].map(PT));AT({body:vp,columnStyles:{0:{cellWidth:34,textColor:MUT},1:{fontStyle:"bold",cellWidth:57},2:{cellWidth:34,textColor:MUT},3:{fontStyle:"bold"}}});
   const L=k=>lines[k].filter(l=>(l.code||"").trim()||(l.desc||"").trim()||num(l.price));
   const opts=L("indiv"),acc=L("acc");
   const allInc=opts.every(l=>!num(l.price));
-  if(opts.length>8&&allInc){head("Options et équipements ("+opts.length+", incluses dans le prix)");const pr2=[];const h=Math.ceil(opts.length/2);for(let i=0;i<h;i++){const a=opts[i],b=opts[i+h];pr2.push([PT(a.code),PT(a.desc),b?PT(b.code):"",b?PT(b.desc):""])}AT({body:pr2,columnStyles:{0:{cellWidth:13,fontStyle:"bold"},1:{cellWidth:78},2:{cellWidth:13,fontStyle:"bold"}}})}
+  if(TWO&&opts.length>8&&allInc){head("Options et équipements ("+opts.length+", incluses dans le prix)");const pr2=[];const h=Math.ceil(opts.length/2);for(let i=0;i<h;i++){const a=opts[i],b=opts[i+h];pr2.push([PT(a.code),PT(a.desc),b?PT(b.code):"",b?PT(b.desc):""])}AT({body:pr2,columnStyles:{0:{cellWidth:13,fontStyle:"bold"},1:{cellWidth:78},2:{cellWidth:13,fontStyle:"bold"}}})}
   else if(opts.length){head("Options et équipements ("+opts.length+")");AT({head:[["Code","Désignation","Prix TTC"]],body:opts.map(l=>[PT(l.code),PT(l.desc),num(l.price)?F(num(l.price)):"Inclus"]),columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{cellWidth:36,halign:"right"}},didParseCell:h=>{if(h.section==="head"&&h.column.index===2)h.cell.styles.halign="right"}})}
   if(acc.length){head("Accessoires");AT({head:[["Code","Désignation","Prix TTC"]],body:acc.map(l=>[PT(l.code),PT(l.desc),num(l.price)?F(num(l.price)):"Inclus"]),columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{cellWidth:36,halign:"right"}},didParseCell:h=>{if(h.section==="head"&&h.column.index===2)h.cell.styles.halign="right"}})}
   head("Détail du prix");
