@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bon de commande Porsche</title>
+<meta name="theme-color" content="#0e0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bon de commande">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -1590,6 +1593,17 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
 }else{regReady=true;renderReg()}
 }
+</script>
+<script>
+/* pwaSetup : application installable (Android/Chrome) uniquement sur le site GitHub Pages */
+(function(){if(!/\.github\.io$/.test(location.hostname))return;
+  var h=document.head,add=function(t,a){var e=document.createElement(t);for(var k in a)e.setAttribute(k,a[k]);h.appendChild(e)};
+  add("link",{rel:"manifest",href:"manifest.webmanifest"});add("link",{rel:"apple-touch-icon",href:"apple-touch-icon.png"});add("link",{rel:"icon",type:"image/png",href:"icon-192.png"});
+  if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+  var dp=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;var b=document.getElementById("install");if(!b)return;b.hidden=false;
+    b.onclick=function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(r){if(r&&r.outcome==="accepted")b.hidden=true;dp=null})}});
+  window.addEventListener("appinstalled",function(){var b=document.getElementById("install");if(b)b.hidden=true});
+})();
 </script>
 </body>
 </html>
