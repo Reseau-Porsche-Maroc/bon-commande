@@ -188,6 +188,8 @@ aside{position:sticky;top:16px;align-self:start}
 .bm ul{margin:6px 0 0;padding-left:18px}.bm li{margin:2px 0}.bm code{font:600 12.5px ui-monospace,monospace}
 .botf{display:flex;border-top:1px solid var(--line)}.botf input{border:0;margin:0;border-radius:0;min-height:50px}.botf button{border:0;background:none;min-width:52px;font-size:18px;color:var(--ink);cursor:pointer}
 @media(max-width:960px){.botfab{bottom:84px}.bot{bottom:150px;right:12px}}
+.remdef{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);font-weight:600}.remdef input{width:80px;margin:0;min-height:42px}
+#siRem{font-weight:700;border:2px solid var(--pri)}
 </style>
 </head>
 <body>
@@ -232,7 +234,7 @@ aside{position:sticky;top:16px;align-self:start}
       <label>Date de commande <b>*</b><input id="orderDate" type="date"></label>
       <label>N° de commission<input id="commNo" inputmode="numeric" placeholder="ex. 49680"></label>
     </div>
-    <div class="g g3" id="siRow" hidden style="margin-top:12px"><label>Remise réseau (%)<input id="siRem" class="amt" inputmode="decimal" placeholder="4"></label><label>N° de châssis<input id="vVin" autocapitalize="characters"></label></div>
+    <div class="g g3" id="siRow" hidden style="margin-top:12px"><label>Remise réseau (%) — modifiable<input id="siRem" class="amt" inputmode="decimal" placeholder="4"></label><label>N° de châssis<input id="vVin" autocapitalize="characters"></label></div>
     <div id="vehCard" class="vcard" hidden></div>
     <p class="hint stockline"><span id="stockMsg">Saisissez le N° de commission : modèle, version et couleurs se rempliront depuis le stock.</span> <button type="button" class="linkbtn" id="stockRetry" hidden>Réessayer</button></p>
     <div id="finderBox" class="fbox" hidden>
@@ -360,7 +362,7 @@ aside{position:sticky;top:16px;align-self:start}
 
 
 <main class="reg" id="vRzo" hidden>
-  <div class="rtop"><h2>Gestion RZO · Proformas Sell-in</h2><div class="acts"><button type="button" class="add" id="siNew">Nouvelle proforma Sell-in</button><button type="button" class="add" id="siCsv">Exporter en CSV (Excel)</button></div></div>
+  <div class="rtop"><h2>Gestion RZO · Proformas Sell-in</h2><div class="acts"><label class="remdef">Remise réseau par défaut (%)<input id="sRemDef" class="amt" inputmode="decimal"></label><button type="button" class="add" id="siNew">Nouvelle proforma Sell-in</button><button type="button" class="add" id="siCsv">Exporter en CSV (Excel)</button></div></div>
   <div class="filters"><label>Concession<select id="sF"><option value="">Toutes</option></select></label><label>Recherche<input id="sQ" placeholder="N° de proforma, modèle, N° de commission"></label><label>Mois<select id="sM"><option value="">Tous</option></select></label><label>Année<select id="sY"><option value="">Toutes</option></select></label></div>
   <div class="kpis" id="sK"></div>
   <div class="scroll"><table class="list"><thead><tr><th>N° proforma</th><th>Date</th><th>Concession</th><th>Véhicule</th><th>N° commission</th><th class="r">Achat TTC concession. (MES incl.)</th><th class="r">Prix public TTC</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>
@@ -907,7 +909,8 @@ function update(){
 }
 let MODE="bon",currentFromPf=null,REGK="bon";
 const kindOf=r=>r&&(r.kind||(/^PF-/.test(r.no||"")?"pf":/^SI-/.test(r.no||"")?"si":"bon"));
-function calcSI(c){const r=val("siRem")===""?4:num(val("siRem")),rem=r/100,htD=c.ht*(1-rem),tvaD=htD*c.vr,ttcD=htD+tvaD;return{rem,htD,tvaD,ttcD,ttcDm:ttcD+c.mes*(1+c.vr)}}
+const siDef=()=>{const d=store.get("voa.siRemDef");return d==null||d===""?4:num(d)};
+function calcSI(c){const r=val("siRem")===""?siDef():num(val("siRem")),rem=r/100,htD=c.ht*(1-rem),tvaD=htD*c.vr,ttcD=htD+tvaD;return{rem,htD,tvaD,ttcD,ttcDm:ttcD+c.mes*(1+c.vr)}}
 const DKEY=()=>({bon:"voa.draft",pf:"voa.pfdraft",si:"voa.sidraft"})[MODE];
 function draftObj(){const o={lines,signDate:$("signDate").checked,exo:$("exo").checked,dgi:$("dgi").checked,currentId,currentUid,fromPf:currentFromPf,site};ORDER_IDS.forEach(id=>o[id]=$(id).value);return o}
 function saveDraft(){store.set(DKEY(),draftObj())}
@@ -1424,7 +1427,8 @@ function renderRzo(){const R=rows.filter(r=>kindOf(r)==="si"),ys=[...new Set(R.m
   const cell=L=>L.length?`${L.length} · ${esc(fmt(L.reduce((a,r)=>a+dTtc(r),0)))}`:"—";
   $("sSum").innerHTML=months.length?`<thead><tr><th>Mois</th>${SI_SITES.map(s=>`<th class="r">${esc(s.city)}</th>`).join("")}<th class="r">Total</th></tr></thead><tbody>`+months.map(m=>{const L=F.filter(r=>String(r.orderDate).startsWith(m));return `<tr><td class="no">${esc(MOIS[+m.slice(5,7)-1]+" "+m.slice(0,4))}</td>${SI_SITES.map(s=>`<td class="r">${cell(L.filter(r=>r.site===s.id))}</td>`).join("")}<td class="r"><b>${cell(L)}</b></td></tr>`}).join("")+`<tr><td class="no">Total</td>${SI_SITES.map(s=>`<td class="r"><b>${cell(F.filter(r=>r.site===s.id))}</b></td>`).join("")}<td class="r"><b>${cell(F)}</b></td></tr></tbody>`:`<tbody><tr><td class="empty">Pas encore de données.</td></tr></tbody>`}
 ["sF","sM","sY","sQ"].forEach(id=>$(id).addEventListener("input",renderRzo));
-$("siNew").addEventListener("click",()=>{showView("siform");loadDraft(null);$("finderBox").hidden=true;finderCur=null;$("commNo").focus()});
+$("sRemDef").value=String(siDef()).replace(".",",");$("sRemDef").addEventListener("input",()=>{store.set("voa.siRemDef",val("sRemDef"));if(MODE==="si")update()});
+$("siNew").addEventListener("click",()=>{showView("siform");loadDraft(null);$("siRem").value=String(siDef()).replace(".",",");update();$("finderBox").hidden=true;finderCur=null;$("commNo").focus()});
 $("siCsv").addEventListener("click",async()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',D=x=>x==null||x===""?"":String(x).replace(".",",");
   const csv="﻿"+[["N° proforma","Date","Concession","Modèle","N° commission","Remise réseau","Achat TTC concessionnaire MES incl. (MAD)","Prix public TTC clé en main (MAD)"].map(q).join(";")].concat(siFiltered().map(r=>[r.no,frDate(r.orderDate),r.city,r.model,r.data&&r.data.commNo,r.siRem!=null?String(Math.round(r.siRem*1000)/10).replace(".",",")+" %":"",D(dTtc(r)),D(r.ttc)].map(q).join(";"))).join("\r\n"),name="Proformas_SellIn_"+today()+".csv";
   try{if(dl){await dl.save({filename:name,data:csv});regMsg("Fichier "+name+" enregistré.")}else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}}catch(e){regMsg("Export impossible.")}});
