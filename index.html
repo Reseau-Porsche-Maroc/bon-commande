@@ -904,7 +904,7 @@ let MODE="bon",currentFromPf=null,REGK="bon";
 const kindOf=r=>r&&(r.kind||(/^PF-/.test(r.no||"")?"pf":/^SI-/.test(r.no||"")?"si":"bon"));
 function calcSI(c){const r=val("siRem")===""?4:num(val("siRem")),rem=r/100,htD=c.ht*(1-rem),tvaD=htD*c.vr,ttcD=htD+tvaD;return{rem,htD,tvaD,ttcD,ttcDm:ttcD+c.mes*(1+c.vr)}}
 const DKEY=()=>({bon:"voa.draft",pf:"voa.pfdraft",si:"voa.sidraft"})[MODE];
-function draftObj(){const o={lines,signDate:$("signDate").checked,exo:$("exo").checked,dgi:$("dgi").checked,currentId,currentUid,fromPf:currentFromPf};ORDER_IDS.forEach(id=>o[id]=$(id).value);return o}
+function draftObj(){const o={lines,signDate:$("signDate").checked,exo:$("exo").checked,dgi:$("dgi").checked,currentId,currentUid,fromPf:currentFromPf,site};ORDER_IDS.forEach(id=>o[id]=$(id).value);return o}
 function saveDraft(){store.set(DKEY(),draftObj())}
 function ordTagTxt(){const L={bon:["Bon ","Nouveau bon"],pf:["Proforma ","Nouvelle proforma"],si:["Sell-in ","Nouvelle proforma Sell-in"]}[MODE];return currentId?L[0]+currentId:L[1]}
 function loadDraft(d){currentId=d?.currentId||null;currentUid=d?.currentUid||null;currentFromPf=d?.fromPf||null;$("ordTag").textContent=ordTagTxt();ORDER_IDS.forEach(id=>$(id).value=d?.[id]??"");if(!currentId&&(!$("orderDate").value||$("orderDate").value<today()))$("orderDate").value=today();if(!$("vat").value)$("vat").value="20";fillVar(findCat(d?.vType)?.[1]||"");catInfo();if(!$("pHMS").value&&$("pType").value)syncFromK();if(!$("mes").value)$("mes").value="1200";if(!$("orderDate").value)$("orderDate").value=today();
@@ -961,6 +961,7 @@ const CODE={casablanca:"CAS",rabat:"RAB",marrakech:"MRK",agadir:"AGA",tanger:"TN
 let db=null, rows=[], regReady=false;
 const pad=n=>String(n).padStart(2,"0");
 function newId(){const d=new Date();return CODE[site]+"-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"-"+Math.random().toString(36).slice(2,4).toUpperCase()}
+function mine(L){return AUTH&&AUTH.site?L.filter(r=>r.site===AUTH.site):L}
 function localRows(){return (store.get("voa.reg")||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))}
 async function saveOrder(){
   if(!currentId){currentId=({pf:"PF-",si:"SI-"}[MODE]||"")+newId();$("ordTag").textContent=ordTagTxt()}
@@ -973,14 +974,14 @@ async function saveOrder(){
     await db.doc("orders/"+uid+"/bons/"+currentId).set(JSON.parse(JSON.stringify(rec)));
     if(uid===myUid)await db.doc("orders/"+uid).set({uid,updatedAt:now}).catch(()=>{})}
   else if(db&&!myUid){throw {code:"no_identity",message:"identité Claude indisponible"}}
-  else{const L=localRows().filter(r=>r.no!==currentId);L.push(rec);store.set("voa.reg",L);rows=localRows();renderReg()}
+  else{const L=localRows().filter(r=>r.no!==currentId);L.push(rec);store.set("voa.reg",L);rows=mine(localRows());renderReg()}
   if(OUTSIDE){const Q=(store.get("voa.formQueue")||[]).filter(x=>x.no!==rec.no);Q.push(JSON.parse(JSON.stringify(rec)));store.set("voa.formQueue",Q);
     const left=await flushForm();flash(left?"w":"o",left?left+" bon(s) non transmis au registre du réseau (pas de connexion) : nouvel essai automatique au prochain enregistrement ou au prochain lancement.":"Bon transmis au registre du réseau.")}
   if(MODE==="bon"&&currentFromPf){await markPf(currentFromPf,rec.no).catch(()=>{});currentFromPf=null}
   saveDraft();return rec;
 }
 async function markPf(pfNo,bonNo){const r=rows.find(x=>x.no===pfNo&&x.src!=="sheet");if(!r)return;const r2=Object.assign({},r,{convertedTo:bonNo,updatedAt:new Date().toISOString()});
-  if(db){await db.doc("orders/"+(r.uid||myUid)+"/bons/"+pfNo).set(JSON.parse(JSON.stringify(r2)))}else{const L=localRows().map(x=>x.no===pfNo?r2:x);store.set("voa.reg",L);rows=localRows();renderReg()}}
+  if(db){await db.doc("orders/"+(r.uid||myUid)+"/bons/"+pfNo).set(JSON.parse(JSON.stringify(r2)))}else{const L=localRows().map(x=>x.no===pfNo?r2:x);store.set("voa.reg",L);rows=mine(localRows());renderReg()}}
 function openRec(no,dup){
   const r=rows.find(x=>x.no===no);if(!r)return;const K=kindOf(r);
   if(MODE!==K){store.set(DKEY(),draftObj());MODE=K;applyModeUI()}
@@ -994,7 +995,7 @@ function openRec(no,dup){
 }
 async function delRec(no){
   const r=rows.find(x=>x.no===no);
-  if(db){await db.doc("orders/"+(r&&r.uid||myUid)+"/bons/"+no).delete()}else{store.set("voa.reg",localRows().filter(r=>r.no!==no));rows=localRows();renderReg()}
+  if(db){await db.doc("orders/"+(r&&r.uid||myUid)+"/bons/"+no).delete()}else{store.set("voa.reg",localRows().filter(r=>r.no!==no));rows=mine(localRows());renderReg()}
   if(currentId===no){currentId=null;$("ordTag").textContent=ordTagTxt();saveDraft()}
 }
 function filtered(){
@@ -1270,7 +1271,7 @@ $("resetAll").addEventListener("click",e=>{const b=e.currentTarget,q=(store.get(
 const SHEET_ID="1e5f4uy57rd1f-Wz3POxIgHSRIiu44Ex0nF9uHUKz-ww",SHEET_URL="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
 let dbRows=null,sheetRows=[];
 function mergeAll(){const base=dbRows||localRows(),have=new Set(base.map(r=>r.no));
-  rows=base.concat(sheetRows.filter(r=>!have.has(r.no))).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderReg()}
+  rows=mine(base.concat(sheetRows.filter(r=>!have.has(r.no)))).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderReg()}
 const amt=s=>{const t=String(s||"").replace(/[^\d,.-]/g,"").replace(",",".");const n=parseFloat(t);return isFinite(n)?n:0};
 const isoD=s=>{const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);return m?m[3]+"-"+pad(m[2])+"-"+pad(m[1])+(m[4]!=null?"T"+pad(m[4])+":"+m[5]+":"+(m[6]||"00"):""):""};
 async function loadSheetOrders(force){if(!iAmOwner||OUTSIDE)return;
@@ -1299,9 +1300,10 @@ async function openSlice(role,key){const sl=VAULT.slices[role],pt=await crypto.s
 const authStore={get(){try{return JSON.parse(localStorage.getItem("voa.auth")||sessionStorage.getItem("voa.auth"))}catch(_){return null}},
   set(v,rem){try{(rem?localStorage:sessionStorage).setItem("voa.auth",JSON.stringify(v))}catch(_){}},clear(){try{localStorage.removeItem("voa.auth");sessionStorage.removeItem("voa.auth")}catch(_){}}};
 function applyRole(role,data){AUTH.role=role;AUTH.site=role==="admin"?null:role;
+  if(AUTH.site){let reload=false;["voa.draft","voa.pfdraft","voa.sidraft"].forEach(k=>{const d=store.get(k);if(d&&((d.site&&d.site!==AUTH.site)||(d.currentId&&!String(d.currentId).replace(/^(PF|SI)-/,"").startsWith(CODE[AUTH.site]+"-")))){try{localStorage.removeItem(k)}catch(_){}if(k===DKEY())reload=true}});if(reload)loadDraft(null)}
   if(data){SNAP=data.stock;FINDER=data.finder}
   if(AUTH.site&&site!==AUTH.site){saveSite();site=AUTH.site}
-  loadSite();updSrc();refreshVeh();renderReg();
+  loadSite();updSrc();refreshVeh();if(dbRows===null)rows=mine(localRows());else mergeAll();$("fSite").innerHTML='<option value="">Tous les sites</option>'+SITES.filter(s=>!AUTH.site||s.id===AUTH.site).map(s=>`<option value="${s.id}">${s.city}</option>`).join("");renderReg();
   const cur=store.get("voa.view")||"home";showView(cur);
   $("logout").hidden=!!(iAmOwner&&!OUTSIDE&&role==="admin"&&!data);$("logout").textContent="Changer d'accès ("+(role==="admin"?"Responsable réseau":(SITES.find(s=>s.id===role)||{}).city)+")";
   $("tabRzo").hidden=!isAdmin();$("botFab").hidden=false;$("gate").hidden=true}
@@ -1317,7 +1319,7 @@ $("gForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("gOk
   try{const key=await keyFromCode(gRole,code),data=await openSlice(gRole,key);authStore.set({role:gRole,k:b64e(await crypto.subtle.exportKey("raw",key))},$("gRem").checked);applyRole(gRole,data)}
   catch(err){$("gMsg").textContent=err&&err.name==="OperationError"?"Code incorrect.":"Ouverture impossible ("+(err&&err.name||"erreur")+"). Utilisez un navigateur récent (Chrome, Edge, Safari)."}
   finally{b.disabled=false;b.textContent="Ouvrir"}});
-$("logout").addEventListener("click",()=>{authStore.clear();location.reload()});
+$("logout").addEventListener("click",()=>{authStore.clear();try{["voa.draft","voa.pfdraft","voa.sidraft"].forEach(k=>localStorage.removeItem(k))}catch(_){}location.reload()});
 async function startAuth(){
   if(!OUTSIDE){try{const u=await Promise.race([claude.use("user"),new Promise(r=>setTimeout(()=>r(null),5000))]);if(u&&await u.isOwner()){iAmOwner=true;const sv=authStore.get();if(sv&&sv.role==="admin"&&sv.k&&VAULT){try{const key=await crypto.subtle.importKey("raw",b64d(sv.k),"AES-GCM",false,["decrypt"]);applyRole("admin",await openSlice("admin",key));return}catch(_){authStore.clear()}}showChoices();askCode("admin");$("gSub").textContent="Responsable réseau : saisissez une fois votre mot de passe pour ouvrir les données chiffrées (options, fiches techniques).";return}}catch(_){}}
   const sv=authStore.get();
