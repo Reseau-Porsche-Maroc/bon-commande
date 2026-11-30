@@ -1179,7 +1179,7 @@ let stkG=store.get("voa.stkG")||"libre",stkF={};
 const AGE={old:["plus de 180 jours",d=>d>180],mid:["90 à 180 jours",d=>d>=90&&d<=180],new:["moins de 90 jours",d=>d!=null&&d>=0&&d<90],soon:["en arrivage",d=>d!=null&&d<0]};
 function renderStock(){const R=scoped(stockRows().filter(r=>r.g!=="livre"&&r.st!=null));
   const cnt=g=>g==="all"?R.length:R.filter(r=>r.g===g).length;
-  $("stkChips").innerHTML=[["libre","Libres"],["conc","Stock concessions"],["reserve","Réservés"],["vendu","Vendus non livrés"],["interne","Stock interne"],["all","Tous (hors livrés)"]].map(([g,l])=>`<button type="button" data-g="${g}" aria-pressed="${g===stkG}">${l} · ${cnt(g)}</button>`).join("")+(isAdmin()?`<button type="button" data-net="1" aria-pressed="${allNet}">Tout le réseau (direction)</button>`:"");
+  $("stkChips").innerHTML=[["libre","Libres"],["conc","Stock concessions"],["reserve","Réservés"],["vendu","Vendus non livrés"],["interne","Stock interne"],["all","Tous (hors livrés)"]].map(([g,l])=>`<button type="button" data-g="${g}" aria-pressed="${g===stkG}">${l} · ${cnt(g)}</button>`).join("")+(isAdmin()?`<button type="button" data-net="1" aria-pressed="${allNet}">Tout le réseau (responsable réseau)</button>`:"");
   const ls=document.querySelector('#vStock select[data-c="loc"]'),locs=[...new Set(R.map(r=>r.loc).filter(Boolean))].sort();
   ls.innerHTML='<option value="">Tous</option>'+locs.map(l=>`<option${l===stkF.loc?" selected":""}>${esc(l)}</option>`).join("");
   document.querySelectorAll('#vStock input[data-c]').forEach(i=>{if(document.activeElement!==i)i.value=stkF[i.dataset.c]||""});
@@ -1244,14 +1244,14 @@ function applyRole(role,data){AUTH.role=role;AUTH.site=role==="admin"?null:role;
   if(AUTH.site&&site!==AUTH.site){saveSite();site=AUTH.site}
   loadSite();updSrc();refreshVeh();renderReg();
   const cur=store.get("voa.view")||"home";showView(cur);
-  $("logout").hidden=!!(iAmOwner&&!OUTSIDE&&role==="admin"&&!data);$("logout").textContent="Changer d'accès ("+(role==="admin"?"Direction":(SITES.find(s=>s.id===role)||{}).city)+")";
+  $("logout").hidden=!!(iAmOwner&&!OUTSIDE&&role==="admin"&&!data);$("logout").textContent="Changer d'accès ("+(role==="admin"?"Responsable réseau":(SITES.find(s=>s.id===role)||{}).city)+")";
   $("gate").hidden=true}
 let gRole=null;
 function showChoices(){$("gSub").textContent="Choisissez votre accès";$("gForm").hidden=true;$("gChoices").hidden=false;
-  $("gChoices").innerHTML=SITES.map(s=>`<button type="button" data-r="${s.id}">${s.city}<small>Mode concession</small></button>`).join("")+`<button type="button" class="dir" data-r="admin">Direction<small>Tout le réseau</small></button>`;
+  $("gChoices").innerHTML=SITES.map(s=>`<button type="button" data-r="${s.id}">${s.city}<small>Mode concession</small></button>`).join("")+`<button type="button" class="dir" data-r="admin">Responsable réseau<small>Tout le réseau</small></button>`;
   if(!VAULT){$("gSub").textContent="Données d'accès absentes de cette version : contactez la CAC.";$("gChoices").hidden=true}}
 function askCode(role){gRole=role;$("gChoices").hidden=true;$("gForm").hidden=false;$("gMsg").textContent="";$("gCode").value="";
-  $("gUser").value="porsche-"+role;$("gSub").textContent=role==="admin"?"Direction : saisissez votre mot de passe":"Concession de "+(SITES.find(s=>s.id===role)||{}).city+" : saisissez le code d'accès";$("gCode").focus()}
+  $("gUser").value="porsche-"+role;$("gSub").textContent=role==="admin"?"Responsable réseau : saisissez votre mot de passe":"Concession de "+(SITES.find(s=>s.id===role)||{}).city+" : saisissez le code d'accès";$("gCode").focus()}
 $("gChoices").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(b)askCode(b.dataset.r)});
 $("gBack").addEventListener("click",showChoices);
 $("gForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("gOk"),code=$("gCode").value;if(!normCode(code))return;b.disabled=true;b.textContent="Vérification…";$("gMsg").textContent="";
