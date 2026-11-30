@@ -1222,6 +1222,7 @@ async function loadSheetOrders(force){if(!iAmOwner||OUTSIDE)return;
     const vals=(pl&&(pl.values||(pl.content&&pl.content.values)))||[];
     sheetRows=vals.filter(v=>v&&String(v[1]||"").trim()).map(v=>{const T=i=>String(v[i]??"").trim(),city=T(3),s=SITES.find(x=>x.city.toLowerCase()===city.toLowerCase());
       return{no:T(1),orderDate:isoD(T(2)),createdAt:isoD(T(0))||isoD(T(2)),site:s?s.id:"",city,consultant:T(4),client:T(5),tel:T(6),model:T(8),ht:amt(T(10)),immat:amt(T(12)),ttc:amt(T(13)),due:amt(T(15)),src:"sheet",data:{commNo:T(7)}}});
+    {const m=new Map();sheetRows.forEach(r=>m.set(r.no,r));sheetRows=[...m.values()]}
     regMsg("");mergeAll()}
   catch(e){regMsg("Bons faits depuis le lien web non chargés ("+(e&&e.code||"erreur")+") : consultez la feuille Google.")}}
 
