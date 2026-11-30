@@ -1213,12 +1213,12 @@ function quotaInfo(k){const q=k&&QUOTA&&QUOTA.rows&&QUOTA.rows[k];if(!q)return n
   const dest=q[0],city=dest==="securite"?"Stock de sécurité":((getSite(dest)||{}).city||dest),suivi=[q[4],q[5]].filter(Boolean).join(" · "),livre=/livr/i.test(q[5]||"");
   const al=livre?"Quota Macan : véhicule indiqué « Livré client » : il ne peut pas être revendu."
     :dest==="securite"?"Macan du stock de sécurité : accord du responsable réseau nécessaire avant de le vendre."
-    :dest!==site?"Macan affecté au quota "+(/^[aeiouyéè]/i.test(city)?"d'":"de ")+city+" : accord du responsable réseau nécessaire avant de le vendre.":"";
+    :dest!==site?"Macan affecté au Quota "+(/^[aeiouyéè]/i.test(city)?"d'":"de ")+city+" : accord du responsable réseau nécessaire avant de le vendre.":"";
   return{q,dest,city,suivi,livre,al}}
 function showVeh(r,k){const c=$("vehCard"),qi=quotaInfo(k);
   if(!r||r.st==null){if(!qi){c.hidden=true;vehState=null;return}
     vehState={k,g:qi.livre?"livre":"autre",al:qi.al,sold:qi.livre};c.className="vcard "+(qi.livre?"vendu":"autre");c.hidden=false;
-    const F=[["Affectation",qi.city],["Suivi quota",qi.suivi],["Source","Quota Macan du "+QUOTA.date]].filter(x=>x[1]);
+    const F=[["Affectation",qi.city],["Suivi Quota",qi.suivi],["Source","Quota Macan du "+QUOTA.date]].filter(x=>x[1]);
     c.innerHTML=`<span class="badge b-${qi.livre?"livre":"autre"}">Quota Macan</span>`+F.map(([a,b])=>`<div><small class="note">${a}</small><br><strong>${esc(b)}</strong></div>`).join("")+(qi.al?`<p class="al">${qi.livre?"⛔ ":"! "}${esc(qi.al)}</p>`:"");return}
   const g=stGroup(r.st),d=daysIn(r.date),st=r.st||"statut non renseigné",snap=!stockMap&&SNAP&&SNAP.date;
   const own=r.loc===LOCPC[site];const AL={conc:own?"":"Véhicule au stock de la concession « "+(r.loc||"?")+" » (Vendu Stock) : vérifiez avec cette concession avant de le vendre.",libre:snap&&daysIn(SNAP.date.split("-").reverse().join("/"))>3?"Libre au "+frDate(SNAP.date)+" : confirmez la disponibilité auprès du responsable stock avant de signer.":"",
@@ -1228,7 +1228,7 @@ function showVeh(r,k){const c=$("vehCard"),qi=quotaInfo(k);
     interne:"Véhicule en stock interne : vérifiez qu'il est commercialisable avant de le vendre.",
     autre:"Statut « "+st+" » : vérifiez la disponibilité du véhicule."};
   const sold=g==="vendu"||g==="livre"||(g==="consigne"&&/vendu/i.test(st))||!!(qi&&qi.livre),als=[AL[g],g!=="livre"&&qi&&qi.al].filter(Boolean),alt=als.join(" ");vehState={k,g,al:alt,sold};c.className="vcard "+(sold?"vendu":g);c.hidden=false;
-  const F=[["Emplacement",r.loc],["Quota Macan",qi&&qi.city],["Suivi quota",qi&&qi.suivi],["Entrée en stock",r.date?(d!=null&&d<0?"arrivée prévue le "+r.date:r.date):""],["Jours en stock",d!=null&&d>=0?d+" jours":""],["Source",snap?"copie du "+frDate(SNAP.date):"stock en direct"]].filter(x=>x[1]);
+  const F=[["Emplacement",r.loc],["Quota Macan",qi&&qi.city],["Suivi Quota",qi&&qi.suivi],["Entrée en stock",r.date?(d!=null&&d<0?"arrivée prévue le "+r.date:r.date):""],["Jours en stock",d!=null&&d>=0?d+" jours":""],["Source",snap?"copie du "+frDate(SNAP.date):"stock en direct"]].filter(x=>x[1]);
   c.innerHTML=`<span class="badge b-${g}">${esc(r.st||"Statut inconnu")}</span>`+F.map(([a,b])=>`<div><small class="note">${a}</small><br><strong>${esc(b)}</strong></div>`).join("")+(alt?`<p class="al">${sold?"⛔ ":"! "}${esc(alt)}</p>`:"")}
 function refreshVeh(noUpd){const k=normCom(val("commNo"));showVeh(k?findStock(k):null,k);if(!noUpd)update()}
 function soldGate(b){if(!(vehState&&vehState.sold))return true;
