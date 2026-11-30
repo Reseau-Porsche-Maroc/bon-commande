@@ -1267,7 +1267,8 @@ async function startAuth(){
 /* ---------- Proforma PDF ---------- */
 const pfName=()=>{const s=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"_").replace(/^_|_$/g,"");return ["Proforma",s(SITES.find(x=>x.id===site).city),s(val("custName")||"client"),currentId||val("orderDate")||today()].join("_")+".pdf"};
 const PT=s=>String(s??"").replace(/[\u00a0\u202f\u2009\u2007]/g," ").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d«»]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2026/g,"...").replace(/œ/g,"oe").replace(/Œ/g,"OE").replace(/[^\x00-\xff]/g,"");
-function buildProforma(){
+function buildProforma(){for(const s of [1,.93,.86,.8,.74,.68,.62]){const r=renderProforma(s);if(r.fits)return r.doc.output("blob")}return renderProforma(.58).doc.output("blob")}
+function renderProforma(S){
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"}),c=calc(),W=210,M=14,RED=[139,26,18],INK=[14,14,18],MUT=[98,98,107],LINE=[220,220,225];
   const F=n=>PT(fmt(n)),V=P(c.vr),cat=findCat(val("vType"));
   const no=currentId||"(non enregistré)",d=frDate(val("orderDate")||today());
@@ -1276,23 +1277,24 @@ function buildProforma(){
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(PT(val("coName")||"Porsche Centre"),M,23);
   doc.setFontSize(9.5);[["N° proforma","PF-"+no],["Bon de commande",no],["Date",d]].forEach(([k,v],i)=>{doc.setTextColor(185);doc.text(PT(k),104,11+i*6);doc.setTextColor(255);doc.text(PT(v),W-M,11+i*6,{align:"right"})});
   let y=38;doc.setTextColor(...INK);
-  const box=(x,w,title,lines)=>{doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(...MUT);doc.text(PT(title).toUpperCase(),x,y);doc.setDrawColor(...LINE);doc.line(x,y+1.5,x+w,y+1.5);
-    doc.setTextColor(...INK);let yy=y+6.5;lines.filter(l=>l&&String(l[0]).trim()).forEach(([t,b])=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(b?10.5:9.5);doc.splitTextToSize(PT(t),w).forEach(s=>{doc.text(s,x,yy);yy+=4.6})});return yy};
+  const box=(x,w,title,lines)=>{doc.setFont("helvetica","bold");doc.setFontSize(9*S);doc.setTextColor(...MUT);doc.text(PT(title).toUpperCase(),x,y);doc.setDrawColor(...LINE);doc.line(x,y+1.5,x+w,y+1.5);
+    doc.setTextColor(...INK);let yy=y+6.5*S;lines.filter(l=>l&&String(l[0]).trim()).forEach(([t,b])=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize((b?10.5:9.5)*S);doc.splitTextToSize(PT(t),w).forEach(s=>{doc.text(s,x,yy);yy+=4.6*S})});return yy};
   const cw=(W-2*M-8)/2;
   const y1=box(M,cw,"Concession",[[val("coName"),1],[val("coAddr")],[val("coTel")&&"Tél. : "+val("coTel")],[val("coMail")],[val("coWeb")]]);
   const y2=box(M+cw+8,cw,"Client",[[val("custName")||"—",1],[val("custAddr")],[val("custTel")&&"Tél. : "+val("custTel")],[val("custMail")],[val("custNo")&&"N° client : "+val("custNo")]]);
-  y=Math.max(y1,y2)+4;
-  y=box(M,W-2*M,"Votre conseiller",[[[val("scName"),val("scRole")].filter(Boolean).join(" - ")||"—",1],[[val("scTel")&&"Tél. : "+val("scTel"),val("scMail")].filter(Boolean).join("   ·   ")]])+3;
-  const head=(t)=>{doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(...MUT);doc.text(PT(t).toUpperCase(),M,y);y+=2};
-  const AT=(o)=>{doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},theme:"plain",styles:{font:"helvetica",fontSize:9.5,cellPadding:{top:1.35,bottom:1.35,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:{bottom:.2}},headStyles:{fontStyle:"bold",textColor:MUT,fontSize:8.5}},o));y=doc.lastAutoTable.finalY+7};
+  y=Math.max(y1,y2)+4*S;
+  y=box(M,W-2*M,"Votre conseiller",[[[val("scName"),val("scRole")].filter(Boolean).join(" - ")||"—",1],[[val("scTel")&&"Tél. : "+val("scTel"),val("scMail")].filter(Boolean).join("   ·   ")]])+3*S;
+  const head=(t)=>{doc.setFont("helvetica","bold");doc.setFontSize(9*S);doc.setTextColor(...MUT);doc.text(PT(t).toUpperCase(),M,y);y+=2};
+  const AT=(o)=>{doc.autoTable(Object.assign({startY:y,margin:{left:M,right:M},theme:"plain",pageBreak:"avoid",rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:9.5*S,cellPadding:{top:1.35*S,bottom:1.35*S,left:2,right:2},textColor:INK,lineColor:LINE,lineWidth:{bottom:.2}},headStyles:{fontStyle:"bold",textColor:MUT,fontSize:8.5*S}},o));y=doc.lastAutoTable.finalY+7*S};
   head("Véhicule");
   const veh=[["Modèle",val("vType")],["Année modèle",val("vYear")],["N° de commission",val("commNo")],["Couleur extérieure",val("vExt")],["Couleur intérieure",val("vInt")],["Transmission",val("vTrans")],["Énergie",cat?cat[2]:""],["Puissance fiscale",cat&&cat[3]?cat[3]+" CV":""]].filter(r=>r[1]);
   const vp=[];for(let i=0;i<veh.length;i+=2)vp.push([veh[i][0],veh[i][1],veh[i+1]?veh[i+1][0]:"",veh[i+1]?veh[i+1][1]:""].map(PT));AT({body:vp,columnStyles:{0:{cellWidth:34,textColor:MUT},1:{fontStyle:"bold",cellWidth:57},2:{cellWidth:34,textColor:MUT},3:{fontStyle:"bold"}}});
   const L=k=>lines[k].filter(l=>(l.code||"").trim()||(l.desc||"").trim()||num(l.price));
   const opts=L("indiv"),acc=L("acc");
-  if(opts.length){head("Options et équipements ("+opts.length+")");AT({head:[["Code","Désignation","Prix TTC"]],body:opts.map(l=>[PT(l.code),PT(l.desc),num(l.price)?F(num(l.price)):"Inclus"]),columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{cellWidth:36,halign:"right"}},didParseCell:h=>{if(h.section==="head"&&h.column.index===2)h.cell.styles.halign="right"}})}
+  const allInc=opts.every(l=>!num(l.price));
+  if(opts.length>8&&allInc){head("Options et équipements ("+opts.length+", incluses dans le prix)");const pr2=[];const h=Math.ceil(opts.length/2);for(let i=0;i<h;i++){const a=opts[i],b=opts[i+h];pr2.push([PT(a.code),PT(a.desc),b?PT(b.code):"",b?PT(b.desc):""])}AT({body:pr2,columnStyles:{0:{cellWidth:13,fontStyle:"bold"},1:{cellWidth:78},2:{cellWidth:13,fontStyle:"bold"}}})}
+  else if(opts.length){head("Options et équipements ("+opts.length+")");AT({head:[["Code","Désignation","Prix TTC"]],body:opts.map(l=>[PT(l.code),PT(l.desc),num(l.price)?F(num(l.price)):"Inclus"]),columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{cellWidth:36,halign:"right"}},didParseCell:h=>{if(h.section==="head"&&h.column.index===2)h.cell.styles.halign="right"}})}
   if(acc.length){head("Accessoires");AT({head:[["Code","Désignation","Prix TTC"]],body:acc.map(l=>[PT(l.code),PT(l.desc),num(l.price)?F(num(l.price)):"Inclus"]),columnStyles:{0:{cellWidth:18,fontStyle:"bold"},2:{cellWidth:36,halign:"right"}},didParseCell:h=>{if(h.section==="head"&&h.column.index===2)h.cell.styles.halign="right"}})}
-  if(y>200){doc.addPage();y=18}
   head("Détail du prix");
   const pr=[["Prix HT","",c.ht,"b"],["TVA",V,c.tvaV],["Prix de vente remisé TTC","",c.ttcV,"bd"],["Droit proportionnel (taxe de luxe)",c.exo?"exonéré":P(c.r),c.lux,"b"]].concat(c.dgi?[["TVA sur droit proportionnel",V,c.tvaL]]:[]).concat([
     ["Prix TTC incluant le droit proportionnel","",c.sub1,"bd"],["Frais d'immatriculation","",c.immat],["Prix client TTC (hors frais de mise en service)","",c.sub2,"bd"],
@@ -1300,13 +1302,12 @@ function buildProforma(){
   AT({body:pr.map(r=>[PT(r[0]),PT(r[1]),F(r[2])]),columnStyles:{1:{cellWidth:22,halign:"right",textColor:MUT},2:{cellWidth:42,halign:"right"}},
     didParseCell:h=>{const k=pr[h.row.index]&&pr[h.row.index][3];if(k==="b")h.cell.styles.fontStyle="bold";if(k==="bd"){h.cell.styles.fillColor=RED;h.cell.styles.textColor=255;h.cell.styles.fontStyle="bold"}}});
   const pay=[c.cat?["Remise accordée sur prix catalogue",-c.ded]:null,c.dep?["Acompte versé",-c.dep]:null,c.trade?["Reprise",-c.trade]:null,c.fin?["Montant financé",-c.fin]:null].filter(Boolean);
-  if(pay.length){if(y>235){doc.addPage();y=18}head("Règlement");AT({body:pay.map(r=>[PT(r[0]),F(r[1])]).concat([["Solde à régler par le client",F(c.due)]]),columnStyles:{1:{cellWidth:42,halign:"right"}},didParseCell:h=>{if(h.row.index===pay.length){h.cell.styles.fontStyle="bold";h.cell.styles.fillColor=[244,244,246]}}})}
-  if(y>250){doc.addPage();y=18}
-  doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...MUT);
-  doc.splitTextToSize(PT("Proforma établie à partir du bon de commande N° "+no+" du "+d+", sous réserve de disponibilité du véhicule. Montants en dirhams marocains (MAD)."),W-2*M).forEach(s=>{doc.text(s,M,y);y+=4});
-  y+=6;doc.setDrawColor(...LINE);[["Le client",M],["La concession (cachet et signature)",M+cw+8]].forEach(([t,x])=>{doc.setTextColor(...MUT);doc.text(PT(t),x,y);doc.rect(x,y+2,cw,18)});
+  if(pay.length){head("Règlement");AT({body:pay.map(r=>[PT(r[0]),F(r[1])]).concat([["Solde à régler par le client",F(c.due)]]),columnStyles:{1:{cellWidth:42,halign:"right"}},didParseCell:h=>{if(h.row.index===pay.length){h.cell.styles.fontStyle="bold";h.cell.styles.fillColor=[244,244,246]}}})}
+  doc.setFont("helvetica","normal");doc.setFontSize(8.5*S);doc.setTextColor(...MUT);
+  doc.splitTextToSize(PT("Proforma établie à partir du bon de commande N° "+no+" du "+d+", sous réserve de disponibilité du véhicule. Montants en dirhams marocains (MAD)."),W-2*M).forEach(s=>{doc.text(s,M,y);y+=4*S});
+  y+=5*S;doc.setDrawColor(...LINE);[["Le client",M],["La concession (cachet et signature)",M+cw+8]].forEach(([t,x])=>{doc.setTextColor(...MUT);doc.text(PT(t),x,y);doc.rect(x,y+2,cw,18*S)});const endY=y+2+18*S;;
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MUT);doc.text(PT((val("coName")||"")+"  ·  Proforma PF-"+no),M,290);doc.text(i+" / "+n,W-M,290,{align:"right"})}
-  return doc.output("blob")}
+  return {doc,fits:n===1&&endY<=285}}
 async function proforma(){const b=$("pfBtn");if(!soldGate(b))return;b.disabled=true;const old=b.textContent;b.textContent="Création…";
   try{if(!currentId){try{await saveOrder()}catch(e){flash("w","Bon non enregistré au registre ("+(e&&e.code||"erreur")+") — la proforma est tout de même créée")}}
     const blob=buildProforma(),fn=pfName();
