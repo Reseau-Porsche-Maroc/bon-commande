@@ -1,7 +1,7 @@
 {
-  "name": "Bon de commande Porsche Maroc",
-  "short_name": "Bon de commande",
-  "description": "Bons de commande, proformas, stock et fiches techniques du réseau Porsche Maroc.",
+  "name": "Gestion commerciale Porsche Maroc",
+  "short_name": "Gestion commerciale",
+  "description": "Gestion commerciale du réseau Porsche Maroc : stock national, bons de commande, proformas et fiches techniques.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",
