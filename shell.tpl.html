@@ -86,7 +86,7 @@ function cityOf(r){var c=SITES.filter(function(s){return s[0]===r})[0];return c?
 function ask(r){role=r;$("gMsg").textContent="";$("mMsg").textContent="";
   if(r==="admin"){show("gForm");$("gCode").value="";$("gUser").value="porsche-admin";$("gSub").textContent="Responsable réseau : saisissez votre mot de passe";$("gCode").focus();return}
   show("mForm");$("mOk").textContent="Se connecter";$("mOk").disabled=false;$("mCode").value="";
-  var d=ls("voa.dev");$("mMail").value=d&&d.email?d.email:"";$("gSub").textContent="Concession de "+cityOf(r)+" : e-mail professionnel et code à 6 chiffres de votre application d'authentification";($("mMail").value?$("mCode"):$("mMail")).focus()}
+  $("mMail").value="";$("gSub").textContent="Concession de "+cityOf(r)+" : e-mail professionnel et code à 6 chiffres de votre application d'authentification";$("mMail").focus()}
 function ok(r,res){var exp=res.exp;return rawKey(res.key).then(function(k){return open(r,k).then(function(html){ss("voa.auth",{role:r,k:res.key});try{localStorage.removeItem("voa.auth")}catch(e){};launch(html)})})}
 function checkCode(){var email=$("mMail").value.trim().toLowerCase(),code=$("mCode").value.replace(/\D/g,"");if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){$("mMsg").textContent="Adresse e-mail invalide.";return}if(code.length!==6){$("mMsg").textContent="Le code contient 6 chiffres.";return}
   $("mOk").disabled=true;$("mOk").textContent="Vérification…";$("mMsg").textContent="";
