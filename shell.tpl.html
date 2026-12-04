@@ -39,6 +39,13 @@ input[type=password]{display:block;width:100%;margin-top:6px;font:16px Inter,san
   <h1 id="gT">Porsche Maroc</h1>
   <p class="gsub" id="gSub">Vérification de l'accès…</p>
   <div class="gch" id="gChoices" hidden></div>
+  <form id="mForm" hidden autocomplete="on">
+    <label id="mMailL">E-mail professionnel<input id="mMail" type="email" autocomplete="email" inputmode="email" spellcheck="false"></label>
+    <label id="mCodeL" hidden>Code reçu par e-mail<input id="mCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false"></label>
+    <button class="gbtn" type="submit" id="mOk">Recevoir le code</button>
+    <button type="button" class="linkbtn" id="mResend" hidden>Renvoyer un code</button>
+    <button type="button" class="linkbtn" id="mBack">Choisir un autre accès</button>
+    <p class="gmsg" id="mMsg" role="alert"></p></form>
   <form id="gForm" hidden autocomplete="on"><input type="text" name="username" id="gUser" autocomplete="username" hidden>
     <label>Code d'accès<input id="gCode" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false"></label>
     <label class="chk"><input type="checkbox" id="gRem" checked> Rester connecté sur ce poste</label>
@@ -50,35 +57,62 @@ input[type=password]{display:block;width:100%;margin-top:6px;font:16px Inter,san
 </div>
 <script type="application/json" id="pl">__PAYLOAD__</script>
 <script>
-/* Application chiffrée : rien n'est lisible sans un code d'accès valide. */
+/* Application chiffrée : rien n'est lisible sans accès valide.
+   Concessions : e-mail autorisé + code à 6 chiffres reçu par e-mail (appareil reconnu 7 jours, accès révocable).
+   Responsable réseau : mot de passe. */
 (function(){
+var AUTH_URL="https://script.google.com/macros/s/AKfycbyJlR1I2V-ur9Vaw-bOZcXSYKy0IeKUFC4mP1aAePHYUQ6XcQcOUNOv3w4tIUkwMlOi9A/exec";
 var $=function(i){return document.getElementById(i)},P=null;try{P=JSON.parse($("pl").textContent)}catch(e){}
-var SITES=[["casablanca","Casablanca"],["rabat","Rabat"],["marrakech","Marrakech"],["agadir","Agadir"],["tanger","Tanger"]],role=null;
+var SITES=[["casablanca","Casablanca"],["rabat","Rabat"],["marrakech","Marrakech"],["agadir","Agadir"],["tanger","Tanger"]],role=null,launched=false,mStep=1;
 var b64d=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})},b64e=function(u){return btoa(String.fromCharCode.apply(null,new Uint8Array(u)))};
 var norm=function(s){return String(s||"").replace(/[\s-]/g,"").toUpperCase()};
-var store={get:function(){try{return JSON.parse(localStorage.getItem("voa.auth")||sessionStorage.getItem("voa.auth"))}catch(e){return null}},
-  set:function(v,rem){try{(rem?localStorage:sessionStorage).setItem("voa.auth",JSON.stringify(v))}catch(e){}},clear:function(){try{localStorage.removeItem("voa.auth");sessionStorage.removeItem("voa.auth")}catch(e){}}};
+var ls=function(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+var ss=function(k,v){try{if(v===undefined)return JSON.parse(sessionStorage.getItem(k));if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+var ERR={inconnu:"Adresse e-mail non autorisée pour cette concession. Contactez le responsable réseau.",desactive:"Votre accès a été désactivé. Contactez le responsable réseau.",trop:"Trop de tentatives. Réessayez dans une heure.",expire:"Code expiré : demandez-en un nouveau.",code:"Code incorrect.",jeton:"Session expirée : reconnectez-vous.",concession:"Concession inconnue.",requete:"Requête invalide."};
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="bdc-updated"&&!launched)location.reload()})}
+function api(q){return fetch(AUTH_URL,{method:"POST",body:JSON.stringify(q)}).then(function(r){return r.json()})}
 function keyFromCode(r,code){return crypto.subtle.importKey("raw",new TextEncoder().encode(norm(code)),"PBKDF2",false,["deriveKey"]).then(function(base){
   return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(P.salts[r]),iterations:P.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"])})}
+function rawKey(b64){return crypto.subtle.importKey("raw",b64d(b64),"AES-GCM",false,["decrypt"])}
 function open(r,key){var w=P.wraps[r];if(!w)return Promise.reject(new Error("acces"));
   return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(w.iv)},key,b64d(w.ct)).then(function(ck){return crypto.subtle.importKey("raw",ck,"AES-GCM",false,["decrypt"])})
   .then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(P.iv)},k,b64d(P.ct))})
   .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text()})}
 function launch(html){launched=true;document.open();document.write(html);document.close()}
-function choices(){$("gSub").textContent="Choisissez votre accès";$("gForm").hidden=true;$("gChoices").hidden=false;
+function show(id){["gChoices","gForm","mForm"].forEach(function(x){$(x).hidden=x!==id})}
+function choices(msg){$("gSub").textContent=msg||"Choisissez votre accès";show("gChoices");
   $("gChoices").innerHTML=SITES.map(function(s){return '<button type="button" data-r="'+s[0]+'">'+s[1]+'<small>Mode concession</small></button>'}).join("")+'<button type="button" class="dir" data-r="admin">Responsable réseau<small>Tout le réseau</small></button>'}
-function ask(r){role=r;$("gChoices").hidden=true;$("gForm").hidden=false;$("gMsg").textContent="";$("gCode").value="";$("gUser").value="porsche-"+r;
-  var c=SITES.filter(function(s){return s[0]===r})[0];$("gSub").textContent=r==="admin"?"Responsable réseau : saisissez votre mot de passe":"Concession de "+(c?c[1]:r)+" : saisissez le code d'accès";$("gCode").focus()}
-var launched=false;
-if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="bdc-updated"&&!launched)location.reload()})}
+function cityOf(r){var c=SITES.filter(function(s){return s[0]===r})[0];return c?c[1]:r}
+function ask(r){role=r;$("gMsg").textContent="";$("mMsg").textContent="";
+  if(r==="admin"){show("gForm");$("gCode").value="";$("gUser").value="porsche-admin";$("gSub").textContent="Responsable réseau : saisissez votre mot de passe";$("gCode").focus();return}
+  show("mForm");mStep=1;$("mCodeL").hidden=true;$("mResend").hidden=true;$("mMailL").hidden=false;$("mOk").textContent="Recevoir le code";$("mOk").disabled=false;
+  var d=ls("voa.dev");$("mMail").value=d&&d.email?d.email:"";$("gSub").textContent="Concession de "+cityOf(r)+" : saisissez votre e-mail professionnel";$("mMail").focus()}
+function ok(r,res){var exp=res.exp;return rawKey(res.key).then(function(k){return open(r,k).then(function(html){ss("voa.auth",{role:r,k:res.key});try{localStorage.removeItem("voa.auth")}catch(e){};launch(html)})})}
+function sendCode(){var email=$("mMail").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){$("mMsg").textContent="Adresse e-mail invalide.";return}
+  $("mOk").disabled=true;$("mOk").textContent="Envoi…";$("mMsg").textContent="";
+  api({a:"envoyer",email:email,site:role}).then(function(j){if(!j.ok)throw{m:ERR[j.error]||"Erreur ("+j.error+")"};
+    mStep=2;$("mMailL").hidden=true;$("mCodeL").hidden=false;$("mResend").hidden=false;$("mCode").value="";$("mOk").textContent="Valider";$("gSub").textContent="Code envoyé à "+email+" (valable 10 minutes)";$("mCode").focus()})
+  .catch(function(e){$("mMsg").textContent=e&&e.m?e.m:"Connexion impossible : vérifiez internet."}).then(function(){$("mOk").disabled=false;if(mStep===1)$("mOk").textContent="Recevoir le code"})}
+function checkCode(){var email=$("mMail").value.trim().toLowerCase(),code=$("mCode").value.replace(/\D/g,"");if(code.length!==6){$("mMsg").textContent="Le code contient 6 chiffres.";return}
+  $("mOk").disabled=true;$("mOk").textContent="Vérification…";$("mMsg").textContent="";
+  api({a:"verifier",email:email,site:role,code:code}).then(function(j){if(!j.ok)throw{m:ERR[j.error]||"Erreur ("+j.error+")"};ls("voa.dev",{role:role,email:email,nom:j.nom,jeton:j.jeton,exp:j.exp});return ok(role,j)})
+  .catch(function(e){$("mMsg").textContent=e&&e.m?e.m:"Connexion impossible : vérifiez internet.";$("mOk").disabled=false;$("mOk").textContent="Valider"})}
 if(!P||!window.crypto||!crypto.subtle||!window.DecompressionStream){$("gSub").textContent="Navigateur non compatible : utilisez une version récente de Chrome, Edge ou Safari.";return}
 $("gChoices").addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(b)ask(b.dataset.r)});
-$("gBack").addEventListener("click",choices);
+$("gBack").addEventListener("click",function(){choices()});$("mBack").addEventListener("click",function(){choices()});
+$("mResend").addEventListener("click",function(){mStep=1;$("mMailL").hidden=false;$("mCodeL").hidden=true;$("mResend").hidden=true;sendCode()});
+$("mForm").addEventListener("submit",function(e){e.preventDefault();if(mStep===1)sendCode();else checkCode()});
 $("gForm").addEventListener("submit",function(e){e.preventDefault();var code=$("gCode").value,b=$("gOk");if(!norm(code))return;b.disabled=true;b.textContent="Vérification…";$("gMsg").textContent="";var key;
-  keyFromCode(role,code).then(function(k){key=k;return open(role,k)}).then(function(html){return crypto.subtle.exportKey("raw",key).then(function(raw){store.set({role:role,k:b64e(raw)},$("gRem").checked);launch(html)})})
-  .catch(function(err){$("gMsg").textContent=err&&err.name==="OperationError"?"Code incorrect.":"Ouverture impossible ("+(err&&err.name||"erreur")+").";b.disabled=false;b.textContent="Ouvrir"})});
-var sv=store.get();
-if(sv&&sv.k&&sv.role&&P.wraps[sv.role]){crypto.subtle.importKey("raw",b64d(sv.k),"AES-GCM",false,["decrypt"]).then(function(k){return open(sv.role,k)}).then(launch).catch(function(){store.clear();choices()})}
+  keyFromCode("admin",code).then(function(k){key=k;return open("admin",k)}).then(function(html){return crypto.subtle.exportKey("raw",key).then(function(raw){try{($("gRem").checked?localStorage:sessionStorage).setItem("voa.auth",JSON.stringify({role:"admin",k:b64e(raw)}))}catch(e){};launch(html)})})
+  .catch(function(err){$("gMsg").textContent=err&&err.name==="OperationError"?"Mot de passe incorrect.":"Ouverture impossible ("+(err&&err.name||"erreur")+").";b.disabled=false;b.textContent="Ouvrir"})});
+/* démarrage */
+var la=ls("voa.auth"),sa=ss("voa.auth"),dev=ls("voa.dev");
+if(la&&la.role&&la.role!=="admin"){try{localStorage.removeItem("voa.auth")}catch(e){}la=null}   /* anciens accès concession par code : supprimés */
+if(la&&la.role==="admin"&&la.k){$("gSub").textContent="Ouverture…";rawKey(la.k).then(function(k){return open("admin",k)}).then(launch).catch(function(){try{localStorage.removeItem("voa.auth")}catch(e){};choices()})}
+else if(sa&&sa.k&&sa.role&&P.wraps[sa.role]){$("gSub").textContent="Ouverture…";rawKey(sa.k).then(function(k){return open(sa.role,k)}).then(launch).catch(function(){ss("voa.auth",null);choices()})}
+else if(dev&&dev.jeton&&dev.exp>Date.now()&&P.wraps[dev.role]){role=dev.role;$("gSub").textContent="Vérification de votre accès…";
+  api({a:"reprendre",jeton:dev.jeton}).then(function(j){if(!j.ok){if(j.error!=="expire")ls("voa.dev",{email:dev.email});throw{m:ERR[j.error]||"Session expirée : reconnectez-vous."}}return ok(dev.role,j)})
+  .catch(function(e){if(e&&e.m){choices(e.m)}else{choices("Connexion internet requise pour vérifier votre accès.")}})}
 else choices();
 })();
 </script>
