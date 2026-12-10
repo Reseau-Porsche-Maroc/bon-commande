@@ -90,7 +90,7 @@ function ask(r){role=r;$("gMsg").textContent="";$("mMsg").textContent="";
 function ok(r,res){var exp=res.exp;return rawKey(res.key).then(function(k){return open(r,k).then(function(html){ss("voa.auth",{role:r,k:res.key});try{localStorage.removeItem("voa.auth")}catch(e){};launch(html)})})}
 function checkCode(){var email=$("mMail").value.trim().toLowerCase(),code=$("mCode").value.replace(/\D/g,"");if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){$("mMsg").textContent="Adresse e-mail invalide.";return}if(code.length!==6){$("mMsg").textContent="Le code contient 6 chiffres.";return}
   $("mOk").disabled=true;$("mOk").textContent="Vérification…";$("mMsg").textContent="";
-  api({a:"verifier",email:email,site:role,code:code}).then(function(j){if(!j.ok)throw{m:ERR[j.error]||"Erreur ("+j.error+")"};ls("voa.dev",{role:role,email:email,nom:j.nom,jeton:j.jeton,exp:j.exp,chef:j.role==="chef"});return ok(role,j)})
+  api({a:"verifier",email:email,site:role,code:code}).then(function(j){if(!j.ok)throw{m:ERR[j.error]||"Erreur ("+j.error+")"};ls("voa.dev",{role:role,email:email,nom:j.nom,jeton:j.jeton,exp:j.exp,chef:j.role==="chef",titre:j.titre||""});return ok(role,j)})
   .catch(function(e){$("mMsg").textContent=e&&e.m?e.m:"Connexion impossible : vérifiez internet.";$("mOk").disabled=false;$("mOk").textContent="Se connecter";$("mCode").value="";$("mCode").focus()})}
 if(!P||!window.crypto||!crypto.subtle||!window.DecompressionStream){$("gSub").textContent="Navigateur non compatible : utilisez une version récente de Chrome, Edge ou Safari.";return}
 $("gChoices").addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(b)ask(b.dataset.r)});
@@ -105,7 +105,7 @@ if(la&&la.role&&la.role!=="admin"){try{localStorage.removeItem("voa.auth")}catch
 if(la&&la.role==="admin"&&la.k){$("gSub").textContent="Ouverture…";rawKey(la.k).then(function(k){return open("admin",k)}).then(launch).catch(function(){try{localStorage.removeItem("voa.auth")}catch(e){};choices()})}
 else if(sa&&sa.k&&sa.role&&P.wraps[sa.role]){$("gSub").textContent="Ouverture…";rawKey(sa.k).then(function(k){return open(sa.role,k)}).then(launch).catch(function(){ss("voa.auth",null);choices()})}
 else if(dev&&dev.jeton&&dev.exp>Date.now()&&P.wraps[dev.role]){role=dev.role;$("gSub").textContent="Vérification de votre accès…";
-  api({a:"reprendre",jeton:dev.jeton}).then(function(j){if(!j.ok){if(j.error!=="expire")ls("voa.dev",{email:dev.email});throw{m:ERR[j.error]||"Session expirée : reconnectez-vous."}}dev.chef=j.role==="chef";if(j.nom)dev.nom=j.nom;ls("voa.dev",dev);return ok(dev.role,j)})
+  api({a:"reprendre",jeton:dev.jeton}).then(function(j){if(!j.ok){if(j.error!=="expire")ls("voa.dev",{email:dev.email});throw{m:ERR[j.error]||"Session expirée : reconnectez-vous."}}dev.chef=j.role==="chef";dev.titre=j.titre||"";if(j.nom)dev.nom=j.nom;ls("voa.dev",dev);return ok(dev.role,j)})
   .catch(function(e){if(e&&e.m){choices(e.m)}else{choices("Connexion internet requise pour vérifier votre accès.")}})}
 else choices();
 })();
