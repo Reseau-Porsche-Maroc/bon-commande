@@ -128,7 +128,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
     <label id="fCeL">Centre<select id="fCe"></select></label>
     <label id="fCoL">Commercial<select id="fCo"></select></label>
     <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
-    <button class="btn red" id="newVis" type="button">+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button">Rapport PowerPoint</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
+    <button class="btn red" id="newVis" type="button">+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Tout le réseau : Casablanca exclu. Choisissez un centre pour un rapport de ce centre.">Rapport PowerPoint (hors Casablanca)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
   </div>
   <div id="view"></div>
   <p class="note" id="foot"></p>
@@ -411,21 +411,25 @@ function csv(t){let head,rows;
 $("prtBtn").addEventListener("click",()=>{if(TAB!=="dash"){TAB="dash";render()}setTimeout(()=>window.print(),100)});
 function loadJs(src){return new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)})}
 async function img64(u){const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs",true));
+const exCasa=()=>!$("fCe").value&&D.moi.site==="*";   // rapport réseau : hors Casablanca (sauf si un centre est choisi)
+const horsCasa=(r,t)=>!(exCasa()&&String(t==="docs"?r[3]:r[1]).trim()==="Casablanca");
+function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)&&horsCasa(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs",true)&&horsCasa(r,"docs"));
   const ti=D.I.visites.type,mi=D.I.visites.model,typ=r=>{const x=nk(r[ti]);return x==="first"?"1re visite":x==="beback"?"Be Back":x==="walkin"?"Walk-in":/crc/.test(x)?"Lead CRC":"Autre"};
   const cnt=(A,fn)=>{const m=new Map();A.forEach(r=>{const k=fn(r);if(k)m.set(k,(m.get(k)||0)+1)});return m};
   const grp=key=>{const M=new Map(),put=(k,f)=>{if(!k)return;const o=M.get(k)||{k,v:0,first:0,bb:0,td:0,o:0,c:0,l:0,pf:0,b:0};f(o);M.set(k,o)},nm=(t,r)=>key==="c"?r[1]:normName(r[D.I[t].comm]);
     V.forEach(r=>put(nm("visites",r),o=>{o.v++;const t=typ(r);if(t==="1re visite")o.first++;if(t==="Be Back")o.bb++}));TD.forEach(r=>put(nm("td",r),o=>o.td++));O.forEach(r=>put(nm("offres",r),o=>o.o++));CM.forEach(r=>put(nm("commandes",r),o=>o.c++));L.forEach(r=>put(nm("livraison",r),o=>o.l++));
     DC.forEach(r=>put(key==="c"?r[3]:normName(r[4]),o=>/^PF-/.test(r[1])?o.pf++:o.b++));return [...M.values()].sort((a,b)=>b.v-a.v||b.c-a.c)};
-  const yr=($("fMo").value||today()).slice(0,4),months=[];for(let m=1;m<=12;m++){const k=yr+"-"+String(m).padStart(2,"0");const g=t=>K[t].rows.filter(r=>(r._d||"").startsWith(k)&&passCC(r,t)).length;months.push({k,v:g("visites"),td:g("td"),c:g("commandes"),l:g("livraison")})}
-  const cl=[...D.C.values()].filter(c=>passC(c,true)),st=cnt(cl,c=>c.statut),mot=cnt(cl.filter(c=>c.statut==="Perdu"),c=>c.suivi&&c.suivi.motif||"Non renseigné");
+  const yr=($("fMo").value||today()).slice(0,4),months=[];for(let m=1;m<=12;m++){const k=yr+"-"+String(m).padStart(2,"0");const rows=t=>K[t].rows.filter(r=>(r._d||"").startsWith(k)&&passCC(r,t)&&horsCasa(r,t)),g=t=>rows(t).length,FM=finStats(rows("livraison"));months.push({k,v:g("visites"),td:g("td"),c:g("commandes"),l:g("livraison"),f:FM.F.length,cac:FM.cac})}
+  const cl=[...D.C.values()].filter(c=>passC(c,true)&&!(exCasa()&&c.centre==="Casablanca")),st=cnt(cl,c=>c.statut),mot=cnt(cl.filter(c=>c.statut==="Perdu"),c=>c.suivi&&c.suivi.motif||"Non renseigné");
   const rel=cl.filter(c=>c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut));
-  return {V,TD,O,CM,L,DC,types:cnt(V,typ),models:cnt(V,r=>String(r[mi]||"").trim()||"Non renseigné"),centres:grp("c"),comms:grp("p"),months,yr,st,mot,rel,clients:cl.length}}
+  const mo=$("fMo").value;let prev=null;if(mo){const d=new Date(+mo.slice(0,4),+mo.slice(5)-2,1),pk=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const pr=t=>K[t].rows.filter(r=>(r._d||"").startsWith(pk)&&passCC(r,t)&&horsCasa(r,t));
+    const by=(t,c)=>pr(t).filter(r=>r[1]===c).length,FP=finStats(pr("livraison"));prev={k:pk,lbl:MOIS[+pk.slice(5)-1]+" "+pk.slice(0,4),v:pr("visites").length,td:pr("td").length,c:pr("commandes").length,l:pr("livraison").length,f:FP.F.length,cac:FP.cac,by}}
+  return {prev,V,TD,O,CM,L,DC,types:cnt(V,typ),models:cnt(V,r=>String(r[mi]||"").trim()||"Non renseigné"),centres:grp("c"),comms:grp("p"),months,yr,st,mot,rel,clients:cl.length}}
 $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),old=b.textContent;b.disabled=true;b.textContent="Création…";
   try{if(!window.JSZip)await loadJs("lib/jszip.min.js");if(!window.PptxGenJS)await loadJs("lib/pptxgen.min.js");
     const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
     const X=repData(),mo=$("fMo").value,per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
-    const scope=[$("fCe").value||(D.moi.site==="*"?"Tout le réseau":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
+    const scope=[$("fCe").value||(D.moi.site==="*"?"Réseau hors Casablanca":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
     const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi des visites - "+per;
     const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
     const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
@@ -447,6 +451,22 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     KP.forEach((k,i)=>{const x=0.406+(i%4)*3.13,y=1.65+Math.floor(i/4)*2.4,hi=i===0||i===3;sl.addShape(P.ShapeType.roundRect,{x,y,w:2.9,h:2.2,rectRadius:0.1,fill:{color:hi?RED:GREY},line:{color:hi?RED:GREY}});const c=hi?"FFFFFF":INK;
       sl.addText(k[0],{x:x+0.2,y:y+0.15,w:2.5,h:0.45,fontSize:13,color:c,fontFace:F,margin:0});sl.addText(String(k[1]),{x:x+0.2,y:y+0.65,w:2.5,h:0.8,fontSize:32,bold:true,color:c,fontFace:F,margin:0});sl.addText(k[2],{x:x+0.2,y:y+1.5,w:2.5,h:0.55,fontSize:10,color:hi?"F3D6D6":MUT,fontFace:F,margin:0,fit:"shrink"})});
     srcN(sl,KS+", registre Gestion commerciale, fiches de suivi");
+    // 2b. Performance du réseau par centre (vision direction)
+    {const C=X.centres.filter(o=>o.k).sort((a,b)=>a.k.localeCompare(b.k)),FS=finStats(X.L);sl=P.addSlide({masterName:"C"});title(sl,"Performance du réseau par centre",per+" · "+scope);
+      const rows=C.map(o=>{const b=FS.byCentre(o.k);return [o.k,o.v,o.td,o.c,o.l,b.f,b.cac,pc(b.cac,b.f)]});
+      const tot=["Total",X.V.length,X.TD.length,X.CM.length,X.L.length,FS.F.length,FS.cac,pc(FS.cac,FS.F.length)];
+      const extra=X.prev?[["Total "+X.prev.lbl,X.prev.v,X.prev.td,X.prev.c,X.prev.l,X.prev.f,X.prev.cac,pc(X.prev.cac,X.prev.f)],["Évolution",...[[X.V.length,X.prev.v],[X.TD.length,X.prev.td],[X.CM.length,X.prev.c],[X.L.length,X.prev.l],[FS.F.length,X.prev.f],[FS.cac,X.prev.cac]].map(([a,b])=>(a-b>0?"+":"")+(a-b)),""]]:[];
+      tbl(sl,["Centre","Visites","Test drives","Commandes","Livraisons","Livraisons financées","dont CAC Finance","Part CAC Finance"],rows.concat([tot]).concat(extra),{y:1.6,colW:[2.2,1.25,1.4,1.4,1.4,1.75,1.55,1.2],tot:false,rowH:0.34});
+      const yC=1.6+0.36*(rows.length+2+extra.length)+0.3;
+      sl.addChart(P.ChartType.bar,[{name:"Visites",labels:C.map(o=>o.k),values:C.map(o=>o.v)},{name:"Test drives",labels:C.map(o=>o.k),values:C.map(o=>o.td)},{name:"Commandes",labels:C.map(o=>o.k),values:C.map(o=>o.c)},{name:"Livraisons",labels:C.map(o=>o.k),values:C.map(o=>o.l)}],
+        co({x:0.6,y:yC,w:12.15,h:Math.max(1.8,6.35-yC),barDir:"col",barGrouping:"clustered",dataLabelPosition:"outEnd",chartColors:["C9CACD","8A8A90",RED,"000000"],showLegend:true,legendPos:"r",legendFontFace:F,legendFontSize:11,dataLabelFontSize:9}));
+      srcN(sl,KS+(exCasa()?" · Casablanca exclu":""))}
+    // 2c. Part CAC Finance par mois
+    {const M=X.months.filter(m=>m.l||m.k<=today().slice(0,7));sl=P.addSlide({masterName:"C"});title(sl,"Taux de dossiers financés par CAC Finance, mois par mois",X.yr+" · "+scope+" · part des livraisons financées (hors comptant)");
+      const ML=M.map(m=>MOIS[+m.k.slice(5)-1].slice(0,4)+".");
+      sl.addChart(P.ChartType.bar,[{name:"Part CAC Finance (%)",labels:ML,values:M.map(m=>m.f?Math.round(m.cac*1000/m.f)/10:0)}],co({x:0.6,y:1.6,w:7.0,h:4.75,barDir:"col",dataLabelPosition:"outEnd",dataLabelFormatCode:"0.0",showTitle:true,title:"Part CAC Finance (%)",valAxisMaxVal:100,catAxisLabelFontSize:10,chartColors:M.map(m=>m.k===mo?RED:"8A8A90")}));
+      tbl(sl,["Mois","Livraisons","Financées","CAC Finance","Part CAC"],M.map(m=>[MOIS[+m.k.slice(5)-1],m.l,m.f,m.cac,pc(m.cac,m.f)]).concat([["Cumul "+X.yr,M.reduce((a,m)=>a+m.l,0),M.reduce((a,m)=>a+m.f,0),M.reduce((a,m)=>a+m.cac,0),pc(M.reduce((a,m)=>a+m.cac,0),M.reduce((a,m)=>a+m.f,0))]]),{x:7.9,y:1.6,w:4.85,colW:[1.25,0.95,0.9,0.95,0.8],tot:true,fontSize:10,rowH:Math.min(0.32,4.7/(M.length+2))});
+      srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit)"+(exCasa()?" · Casablanca exclu":""))}
     // 3. Entonnoir
     sl=P.addSlide({masterName:"C"});title(sl,"Entonnoir commercial",per+" · "+scope);
     const FN=[["Visites",X.V.length],["Test drives",X.TD.length],["Offres",X.O.length],["Commandes",X.CM.length],["Livraisons",X.L.length]];
