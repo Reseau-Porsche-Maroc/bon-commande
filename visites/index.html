@@ -7,6 +7,11 @@
 <title>Suivi des visites · Porsche Maroc</title>
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suivi visites">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 :root{--ink:#121214;--mut:#6b6d70;--line:#e2e3e5;--bg:#f4f4f5;--card:#fff;--red:#d5001c;--ok:#1d7a3e;--warn:#b25e00;--blue:#1f4e8c;--r:10px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -96,17 +101,13 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
   <div class="login">
     <img src="../icon-192.png" alt="" width="34" height="34">
     <h1>PORSCHE MAROC</h1>
-    <p>Suivi des visites : e-mail professionnel et code à 6 chiffres de votre application d'authentification.</p>
-    <label for="lAcc">Accès</label>
-    <select id="lAcc"><option value="casablanca">Casablanca</option><option value="marrakech">Marrakech</option><option value="agadir">Agadir</option><option value="tanger">Tanger</option><option value="rabat">Rabat</option><option value="direction">Direction CAC</option></select>
-    <label for="lMail">E-mail professionnel</label>
-    <input id="lMail" type="email" autocomplete="username" inputmode="email">
-    <label for="lCode">Code de l'application d'authentification</label>
-    <input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 chiffres">
-    <button class="btn" id="lOk" type="button">Se connecter</button>
+    <p>Suivi des visites : accès réservé au responsable des ventes réseau.</p>
+    <label for="lPw">Mot de passe (le même que pour Gestion commerciale)</label>
+    <input id="lPw" type="password" autocomplete="current-password">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="lRem" checked style="width:auto;min-height:0"> Rester connecté sur cet appareil</label>
+    <button class="btn" id="lOk" type="button">Ouvrir</button>
     <div class="err" id="lErr"></div>
-    <p class="note" style="margin-top:14px">Responsable réseau : ouvrez cette page depuis Gestion commerciale, bouton « Suivi des visites ».</p>
-  </div>
+    <p class="note" style="margin-top:14px">Vous pouvez aussi ouvrir cette page depuis Gestion commerciale, bouton « Suivi des visites ↗ ».</p></div>
 </div>
 
 <div id="vApp" class="hidden">
@@ -115,6 +116,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
   <div><div class="brand">PORSCHE MAROC</div><div class="sub">SUIVI DES VISITES · VUE RÉSEAU</div></div>
   <div class="sp"></div>
   <div class="me" id="me"></div>
+  <button type="button" id="install" hidden>Installer l'application</button>
   <a href="../" id="toGC">Gestion commerciale</a>
   <button type="button" id="refresh">Actualiser</button>
   <button type="button" id="logout">Déconnexion</button>
@@ -137,6 +139,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
 
 <script>
 "use strict";
+const ADM={"salt":"avoxKcy5nqnPz0/hrDY5GA==","iter":310000,"iv":"HhSiD4ofEzGjmiix","ct":"UXTG4K9ujuI6Ow0qsJMe1XPGxOn6jZij0XeJsdEM0pjCL0s3S64Jd2wuq7W52JbXBYnRhhUsIeXy82VWmwwH+ak+hmehK8/DXO4HAFxWCpM7Nb+2wqw2gznh0kn9uFhAQqIUcAgHLAWhztTflUCouytxHK+0+NtLBbKBvFLondg+UFy1GU5NG4XvC7blCwNKW9lOwXYbsGzpBIJBE7y17PqmR3yNyVHikzwPB7nGQlS1fP5qSNn2XeFE"};
 const GS="https://script.google.com/macros/s/AKfycbyJlR1I2V-ur9Vaw-bOZcXSYKy0IeKUFC4mP1aAePHYUQ6XcQcOUNOv3w4tIUkwMlOi9A/exec";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -157,22 +160,22 @@ let S=null,D=null,TAB=store.get("vis.tab")||"dash",PAGE={};
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return decodeURIComponent(escape(atob(s+"===".slice((s.length+3)%4))))}
 function initSession(){
   const m=location.hash.match(/[#&]g=([^&]+)/);
-  if(m){try{const o=JSON.parse(b64d(m[1]));if(o&&(o.t||o.j))store.set("vis.sess",{t:o.t||"",j:o.j||"",at:Date.now()})}catch(_){}history.replaceState(null,"",location.pathname+location.search)}
-  S=store.get("vis.sess");
-  if(!S){const d=store.get("voa.dev");if(d&&d.jeton&&(!d.exp||d.exp>Date.now()))S={t:"",j:d.jeton,at:Date.now()}}
+  if(m){try{const o=JSON.parse(b64d(m[1]));if(o&&o.t)store.set("vis.sess",{t:o.t,j:"",at:Date.now()})}catch(_){}history.replaceState(null,"",location.pathname+location.search)}
+  S=store.get("vis.sess")||(()=>{try{return JSON.parse(sessionStorage.getItem("vis.sess")||"null")}catch(_){return null}})();
   return !!S}
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function unlock(pw){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(pw||"").replace(/[\s-]/g,"").toUpperCase()),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64u8(ADM.salt),iterations:ADM.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const z=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(ADM.iv)},key,b64u8(ADM.ct));
+  const txt=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(txt)}
+$("lOk").addEventListener("click",async()=>{const pw=$("lPw").value;if(!pw.trim())return;const b=$("lOk");b.disabled=true;b.textContent="Vérification…";$("lErr").textContent="";
+  try{const o=await unlock(pw);S={t:o.t,j:"",at:Date.now()};if($("lRem").checked)store.set("vis.sess",S);else{try{sessionStorage.setItem("vis.sess",JSON.stringify(S))}catch(_){}}$("lPw").value="";await boot()}
+  catch(e){$("lErr").textContent=e&&e.name==="OperationError"?"Mot de passe incorrect.":"Ouverture impossible."}finally{b.disabled=false;b.textContent="Ouvrir"}});
+$("lPw").addEventListener("keydown",e=>{if(e.key==="Enter")$("lOk").click()});
 async function api(o){const r=await fetch(GS,{method:"POST",body:JSON.stringify(Object.assign({t:S&&S.t||"",j:S&&S.j||""},o))});return r.json()}
-const ERR={jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès refusé.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
+const ERR={jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès réservé au responsable des ventes réseau.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
 function showLogin(msg){$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=msg||""}
-$("lOk").addEventListener("click",async()=>{const email=$("lMail").value.trim().toLowerCase(),code=$("lCode").value.replace(/\D/g,""),site=$("lAcc").value;
-  if(!email||code.length!==6){$("lErr").textContent="Saisissez votre e-mail et le code à 6 chiffres.";return}
-  $("lOk").disabled=true;$("lErr").textContent="";
-  try{const r=await fetch(GS,{method:"POST",body:JSON.stringify({a:"verifier",email,site,code})}).then(x=>x.json());
-    if(!r||!r.ok){$("lErr").textContent=ERR[r&&r.error]||"Connexion impossible.";return}
-    S={t:"",j:r.jeton,at:Date.now()};store.set("vis.sess",S);$("lCode").value="";await boot()}
-  catch(_){$("lErr").textContent="Pas de connexion internet."}finally{$("lOk").disabled=false}});
-$("lCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("lOk").click()});
-$("logout").addEventListener("click",()=>{store.set("vis.sess",null);S=null;D=null;showLogin("")});
+$("logout").addEventListener("click",()=>{store.set("vis.sess",null);try{sessionStorage.removeItem("vis.sess")}catch(_){}S=null;D=null;showLogin("")});
 $("refresh").addEventListener("click",()=>load());
 
 /* ---------- données ---------- */
@@ -224,7 +227,13 @@ const unite=ids=>{if(!ids.length)return"";let a=uf(ids[0]);for(const i of ids.sl
 function keyOf(centre,bp,tel,nom){const ids=idsOf(centre,bp,tel,nom);return ids.length?uf(ids[0]):""}
 const fmtN=v=>{const n=Number(String(v).replace(/[^\d.,-]/g,"").replace(/\s/g,"").replace(",","."));return isFinite(n)&&String(v).trim()?n.toLocaleString("fr-FR",{maximumFractionDigits:0}):String(v||"")};
 const sameN=(a,b)=>{a=nk(a);b=nk(b);if(!a||!b)return false;if(a===b)return true;if(Math.abs(a.length-b.length)>2)return false;const m=a.length,n=b.length;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]<=2};
-function pass(r,t,dateOnly){const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
+const FILT={visites:[/^type de visite/i,/^mod[èe]le$/i,/^version/i],td:[/^mod[èe]le$/i],offres:[/^mod[èe]le$/i,/^version/i,/type de client/i,/modalit/i],commandes:[/^mod[èe]le$/i,/^version/i,/type d'op/i,/type de commande/i,/type de client/i],livraison:[/modalit/i,/^organisme/i,/^mod[èe]les?$/i,/^version/i,/type de client/i]};
+let TF=store.get("vis.tf")||{};
+const ORGS=[[/^cac/,"CAC Finance"],[/^ma?g+h?re?b+bail|^maghrebbail|^magrebail/,"Maghrebail"],[/^wafabail/,"Wafa Bail"],[/^wa(fa)?salaf/,"Wafasalaf"],[/^sofac/,"Sofac"],[/^eqdom/,"Eqdom"],[/^vivalis/,"Vivalis"],[/^salaf/,"Salafin"],[/^bmci/,"BMCI Leasing"],[/^(cdm|creditdumaroc)/,"Crédit du Maroc Leasing"],[/^sogelease/,"Sogelease"],[/^saham/,"Saham Leasing"],[/^marocleasing/,"Maroc Leasing"],[/^cam(leasing)?$/,"CAM Leasing"],[/^creditagricole/,"Crédit Agricole"],[/^bankassafa|^assafa/,"Bank Assafa"],[/^chaabi|^bcp/,"Chaabi LLD"]];
+const orgN=v=>{const x=nk(v);if(!x||/^(non|na|nc|comptant|aucun|virement|cheque|0+|-+)$/.test(x))return"";for(const [re,l] of ORGS)if(re.test(x))return l;return String(v).trim().replace(/\s+/g," ").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
+const fv=(t,i,v)=>{const c=D.kpi[t].cols[i]||"";return /^organisme/i.test(c)?(orgN(v)||"Aucun / comptant"):String(v||"").trim()||"Non renseigné"};
+function passTF(r,t){const f=TF[t];if(!f)return true;for(const i in f){if(f[i]&&fv(t,+i,r[+i])!==f[i])return false}return true}
+function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
   if(mo&&!(r._d||"").startsWith(mo))return false;
   const centre=t==="docs"?r[3]:r[1];if(ce&&centre!==ce)return false;
   if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
@@ -286,15 +295,36 @@ function clients(){const L=[...D.C.values()].filter(c=>passC(c)).filter(c=>CF===
 function clientTable(L,pg){const P=PAGE.c||0,N=100,S2=pg?L.slice(P*N,P*N+N):L;
   return `<div class="scroll"><table><thead><tr><th>Client</th><th>Téléphone</th><th>Centre</th><th>Commercial</th><th>Dernier contact</th><th class="num">Visites</th><th class="num">TD</th><th class="num">Offres</th><th class="num">Cmd</th><th class="num">Docs GC</th><th>Statut</th><th>Relance</th></tr></thead><tbody>${S2.map(c=>{const rel=c.suivi&&c.suivi.relance;return `<tr class="click" data-k="${esc(c.k)}"><td><b>${esc(c.nom||"—")}</b>${c.bp?`<br><span class="note">BP ${esc(c.bp)}</span>`:""}</td><td>${esc(c.tel)}</td><td>${esc(c.centre)}</td><td>${esc(c.comm)}</td><td>${esc(frD(c.last))}</td><td class="num">${c.visites}</td><td class="num">${c.td}</td><td class="num">${c.offres}</td><td class="num">${c.commandes}</td><td class="num">${c.docs}</td><td><span class="tag s-${esc(c.statut)}">${esc(c.statut)}</span></td><td class="${rel&&rel<=today()&&!["Perdu","Livré"].includes(c.statut)?"late":""}">${esc(frD(rel))}</td></tr>`}).join("")||`<tr><td colspan="12" class="empty">Aucun client.</td></tr>`}</tbody></table></div>${pg&&L.length>N?pager("c",P,Math.ceil(L.length/N),L.length):""}`}
 function pager(k,p,n,tot){return `<div class="pager">${tot} lignes · page ${p+1}/${n} <button class="btn l" type="button" data-pg="${k}:${p-1}" ${p<=0?"disabled":""}>‹</button><button class="btn l" type="button" data-pg="${k}:${p+1}" ${p>=n-1?"disabled":""}>›</button></div>`}
+function tfBar(t){const K=D.kpi[t],idx=(FILT[t]||[]).map(re=>K.cols.findIndex(c=>re.test(c))).filter(i=>i>=0);if(!idx.length)return"";
+  const base=K.rows.filter(r=>{const s=TF[t];TF[t]={};const ok=pass(r,t);TF[t]=s;return ok});
+  return `<div class="bar" style="margin:4px 0 10px">${idx.map(i=>{const vals=[...new Set(base.map(r=>fv(t,i,r[i])))].sort((a,b)=>a.localeCompare(b));const cur=(TF[t]||{})[i]||"";return `<label>${esc(K.cols[i].replace(/\s*\/.*$/,""))}<select data-tf="${t}:${i}"><option value="">Tous</option>${vals.map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`}).join("")}${Object.values(TF[t]||{}).some(Boolean)?`<button class="btn l" type="button" data-tfr="${t}">Effacer les filtres</button>`:""}</div>`}
 function table(t){const K=D.kpi[t],L=K.rows.filter(r=>pass(r,t)).sort((a,b)=>String(b._d).localeCompare(String(a._d))||String(b[0]).localeCompare(String(a[0])));const P=PAGE[t]||0,N=100;
   const ti=t==="visites"?D.I.visites.type:-1,cols=K.cols.map((c,i)=>i).filter(i=>K.rows.some(r=>String(r[i]||"").trim()));
   const isNum=i=>/prix|montant|km/i.test(K.cols[i]);
-  return `<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV</button></div>
+  return (t==="livraison"?livSyn(L):"")+`<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV (${L.length} lignes)</button></div>${tfBar(t)}
    <div class="scroll"><table><thead><tr>${cols.map(i=>`<th class="${isNum(i)?"num":""}">${esc(K.cols[i])}</th>`).join("")}</tr></thead><tbody>${L.slice(P*N,P*N+N).map(r=>`<tr class="click" data-k="${esc(r._k)}">${cols.map(i=>`<td class="${isNum(i)?"num":""}">${i===ti?`<span class="tag ${typeCls(r[i])}">${esc(r[i])}</span>`:isNum(i)?esc(fmtN(r[i])):esc(r[i])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${cols.length}" class="empty">Aucune ligne sur la période.</td></tr>`}</tbody></table></div>${L.length>N?pager(t,P,Math.ceil(L.length/N),L.length):""}</div>`}
+function finStats(L){const I=D.kpi.livraison.cols,mi=I.findIndex(c=>/modalit/i.test(c)),oi=I.findIndex(c=>/^organisme/i.test(c)),ce=1,md=I.findIndex(c=>/^mod[èe]les?$/i.test(c));
+  const mode=r=>String(r[mi]||"").trim()||"Non renseigné",fin=r=>!/^comptant$/i.test(mode(r))&&mode(r)!=="Non renseigné";
+  const F=L.filter(fin),cac=F.filter(r=>orgN(r[oi])==="CAC Finance").length,sans=F.filter(r=>!orgN(r[oi])).length;
+  const cnt=(A,fn)=>{const m=new Map();A.forEach(r=>{const k=fn(r);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])};
+  return {L,F,cac,autres:F.length-cac-sans,sans,modes:cnt(L,mode),orgs:cnt(F,r=>orgN(r[oi])||"Organisme non renseigné"),centres:[...new Set(L.map(r=>r[ce]))].sort(),mode,fin,oi,mi,md,
+    byCentre:c=>{const A=L.filter(r=>r[ce]===c),FA=A.filter(fin),k=FA.filter(r=>orgN(r[oi])==="CAC Finance").length;return {n:A.length,f:FA.length,cac:k,modes:Object.fromEntries(cnt(A,mode))}}}}
+const pc=(a,b)=>b?Math.round(a*1000/b)/10+" %":"—";
+function livSyn(L){if(!L.length)return"";const X=finStats(L),modes=X.modes.map(m=>m[0]);
+  return `<div class="kpis"><div class="kpi"><span>Livraisons</span><b>${L.length}</b><small>sur la sélection</small></div>
+   <div class="kpi"><span>Financées</span><b>${X.F.length}</b><small>${pc(X.F.length,L.length)} des livraisons (hors comptant)</small></div>
+   <div class="kpi alert"><span>Part CAC Finance</span><b>${pc(X.cac,X.F.length)}</b><small>${X.cac} dossiers sur ${X.F.length} financés</small></div>
+   <div class="kpi"><span>Autres organismes</span><b>${pc(X.autres,X.F.length)}</b><small>${X.autres} dossiers${X.sans?" · "+X.sans+" sans organisme renseigné":""}</small></div></div>
+   <div class="card"><div class="hd"><h2>Mode de financement par centre</h2><span class="src">Fichier KPI · Livraison</span></div><div class="scroll"><table><thead><tr><th>Centre</th>${modes.map(m=>`<th class="num">${esc(m)}</th>`).join("")}<th class="num">Total</th><th class="num">Financées</th><th class="num">dont CAC Finance</th><th class="num">Part CAC Finance</th></tr></thead><tbody>
+   ${X.centres.map(c=>{const o=X.byCentre(c);return `<tr><td>${esc(c)}</td>${modes.map(m=>`<td class="num">${o.modes[m]||0}</td>`).join("")}<td class="num"><b>${o.n}</b></td><td class="num">${o.f}</td><td class="num">${o.cac}</td><td class="num"><b>${pc(o.cac,o.f)}</b></td></tr>`}).join("")}
+   <tr><td><b>Total</b></td>${X.modes.map(m=>`<td class="num"><b>${m[1]}</b></td>`).join("")}<td class="num"><b>${L.length}</b></td><td class="num"><b>${X.F.length}</b></td><td class="num"><b>${X.cac}</b></td><td class="num"><b>${pc(X.cac,X.F.length)}</b></td></tr></tbody></table></div>
+   <h2 style="margin-top:14px">Organismes de financement</h2><div class="scroll"><table><thead><tr><th>Organisme</th><th class="num">Dossiers</th><th class="num">Part des livraisons financées</th></tr></thead><tbody>${X.orgs.map(([o,n])=>`<tr><td>${o==="CAC Finance"?"<b>CAC Finance</b>":esc(o)}</td><td class="num">${n}</td><td class="num">${pc(n,X.F.length)}</td></tr>`).join("")}</tbody></table></div>
+   <p class="note">Livraisons financées = Leasing, LOA et crédit (tout sauf Comptant). Les organismes sont regroupés malgré les différences d'écriture (« CAC Finances », « MAGREBAIL »…).</p></div>`}
 function docsV(){const L=D.docs.filter(r=>pass(r,"docs")).sort((a,b)=>String(b._d).localeCompare(String(a._d)));
   return `<div class="card"><div class="hd"><div><h2>Proformas et bons de commande</h2><span class="src gc">Source : Gestion commerciale (registre central)</span></div><button class="btn l" type="button" data-csv="docs">Exporter en CSV</button></div>
   <div class="scroll"><table><thead><tr><th>Document</th><th>N°</th><th>Date</th><th>Centre</th><th>Conseiller</th><th>Client</th><th>Téléphone</th><th>N° commission</th><th>Modèle</th><th class="num">Montant TTC</th></tr></thead><tbody>${L.map(r=>`<tr class="click" data-k="${esc(r._k)}"><td><span class="tag ${/^PF-/.test(r[1])?"s-Proforma":"s-Commande"}">${esc(docLabel(r[1]))}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td class="num">${esc(r[13])}</td></tr>`).join("")||`<tr><td colspan="10" class="empty">Aucun document.</td></tr>`}</tbody></table></div></div>`}
-$("view").addEventListener("click",e=>{const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
+$("view").addEventListener("change",e=>{const f=e.target.closest("[data-tf]");if(!f)return;const [t,i]=f.dataset.tf.split(":");TF[t]=TF[t]||{};TF[t][i]=f.value;store.set("vis.tf",TF);PAGE={};render()});
+$("view").addEventListener("click",e=>{const tr0=e.target.closest("[data-tfr]");if(tr0){TF[tr0.dataset.tfr]={};store.set("vis.tf",TF);PAGE={};render();return}const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
   const cf=e.target.closest("[data-cf]");if(cf){CF=cf.dataset.cf;store.set("vis.cf",CF);PAGE={};render();return}
   const cs=e.target.closest("[data-csv]");if(cs){csv(cs.dataset.csv);return}
   const tr=e.target.closest("tr[data-k]");if(tr&&tr.dataset.k)fiche(tr.dataset.k)});
@@ -454,10 +484,27 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     const LV=X.L.slice(0,14),LI=D.kpi.livraison.cols;if(LV.length){sl=P.addSlide({masterName:"C"});title(sl,"Détail des livraisons",per+" · "+scope+(X.L.length>14?" · 14 premières sur "+X.L.length:""));
       const ix=n=>LI.findIndex(x=>n.test(x)),cols=[["Date",0],["Centre",1],["Client",ix(/nom du client/i)],["Modèle",ix(/^mod/i)],["Version",ix(/^version/i)],["Commercial",ix(/commercial/i)],["Financement",ix(/modalit/i)]].filter(x=>x[1]>=0);
       sl.addTable([cols.map(c=>({text:c[0],options:{bold:true,color:"FFFFFF",fill:{color:INK}}}))].concat(LV.map((r,k)=>cols.map(c=>({text:String(c[1]===0?frD(r._d):r[c[1]]||""),options:{color:INK,fill:{color:k%2?"FFFFFF":GREY}}})))),{x:0.6,y:1.55,w:12.15,fontSize:10,fontFace:F,border:{type:"solid",pt:0.5,color:LINE},rowH:0.3,autoPage:false});srcN(sl,"fichier KPI, onglet Livraison")}
+    // 9b. Financement des livraisons et part CAC Finance
+    if(X.L.length){const FS=finStats(X.L);sl=P.addSlide({masterName:"C"});title(sl,"Livraisons : financement et part CAC Finance",per+" · "+scope);
+      const KF=[["Livraisons",String(X.L.length),"sur la période"],["Financées",String(FS.F.length),pct(FS.F.length,X.L.length)+" des livraisons"],["Part CAC Finance",pc(FS.cac,FS.F.length),FS.cac+" dossiers sur "+FS.F.length],["Autres organismes",pc(FS.autres,FS.F.length),FS.autres+" dossiers"+(FS.sans?" · "+FS.sans+" non renseignés":"")]];
+      KF.forEach((k,i)=>{const x=0.406+i*3.13,hi=i===2;sl.addShape(P.ShapeType.roundRect,{x,y:1.6,w:2.9,h:1.45,rectRadius:0.1,fill:{color:hi?RED:GREY},line:{color:hi?RED:GREY}});const c=hi?"FFFFFF":INK;
+        sl.addText(k[0],{x:x+0.2,y:1.7,w:2.5,h:0.35,fontSize:12,color:c,fontFace:F,margin:0});sl.addText(k[1],{x:x+0.2,y:2.05,w:2.5,h:0.55,fontSize:26,bold:true,color:c,fontFace:F,margin:0});sl.addText(k[2],{x:x+0.2,y:2.6,w:2.5,h:0.35,fontSize:10,color:hi?"F3D6D6":MUT,fontFace:F,margin:0})});
+      const OR=FS.orgs.slice(0,8);sl.addChart(P.ChartType.bar,[{name:"Dossiers",labels:OR.map(o=>o[0]),values:OR.map(o=>o[1])}],co({x:0.4,y:3.25,w:5.9,h:3.15,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Organismes (livraisons financées)",chartColors:OR.map(o=>o[0]==="CAC Finance"?RED:"8A8A90"),catAxisLabelFontSize:10}));
+      tbl(sl,["Centre","Livraisons","Financées","CAC Finance","Part CAC"],FS.centres.map(c=>{const o=FS.byCentre(c);return [c,o.n,o.f,o.cac,pc(o.cac,o.f)]}).concat([["Total",X.L.length,FS.F.length,FS.cac,pc(FS.cac,FS.F.length)]]),{x:6.6,y:3.3,w:6.15,colW:[1.65,1.1,1.1,1.2,1.1],tot:true});
+      srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit ; hors comptant)")}
     // 10. Fin
     sl=P.addSlide();sl.addImage({data:col,x:0,y:0,w:13.333,h:7.5});
     const blob=await P.write({outputType:"blob"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Suivi_visites_"+(mo||"annee_"+X.yr)+"_"+scope).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".pptx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
   catch(e){console.error(e);alert("Création du PowerPoint impossible.")}finally{b.disabled=false;b.textContent=old}});
+
+/* ---------- installation sur ordinateur et téléphone ---------- */
+let instEvt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;$("install").hidden=false});
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone())$("install").hidden=false;
+$("install").addEventListener("click",async()=>{if(instEvt){instEvt.prompt();await instEvt.userChoice;instEvt=null;$("install").hidden=true}else alert("Sur iPhone / iPad : touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil ».\nÀ la première ouverture de l'application installée, saisissez votre mot de passe.")});
+window.addEventListener("appinstalled",()=>{$("install").hidden=true});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&Date.now()-Date.parse(D.at)>5*60000)load()});   // données à jour à chaque retour dans l'application
 
 /* ---------- démarrage ---------- */
 if(initSession())boot();else showLogin("");
