@@ -257,6 +257,7 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!
 function render(){if(!D)return;tabs();const v=$("view");
   if(TAB==="dash")v.innerHTML=dash();else if(TAB==="clients")v.innerHTML=clients();else if(TAB==="docs")v.innerHTML=docsV();else v.innerHTML=table(TAB)}
 const typeCls=t=>{const x=nk(t);return x==="first"?"t-first":x==="beback"?"t-beback":x==="walkin"?"t-walk":/crc/.test(x)?"t-crc":""};
+function rapTodo(){const ce=$("fCe").value;return (D.rappels||[]).filter(x=>!x.fait&&(!ce||x.centre===ce)).length}
 function dash(){
   const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs"));
   const ti=D.I.visites.type,byT={};V.forEach(r=>{const t=String(r[ti]||"Autre").trim()||"Autre";byT[t]=(byT[t]||0)+1});
@@ -270,6 +271,7 @@ function dash(){
    <div class="kpi"><span>Commandes</span><b>${CM.length}</b><small>transformation ${pct(CM.length,V.length)} des visites</small><small><span class="src">Fichier KPI</span></small></div>
    <div class="kpi"><span>Livraisons</span><b>${L.length}</b><small>&nbsp;</small><small><span class="src">Fichier KPI</span></small></div>
    <div class="kpi"><span>Proformas / bons</span><b>${DC.filter(r=>/^PF-/.test(r[1])).length} / ${DC.filter(r=>!/^PF-/.test(r[1])).length}</b><small>établis dans l'application</small><small><span class="src gc">Gestion commerciale</span></small></div>
+   <div class="kpi ${rapTodo()?"alert":""}"><span>Rappels livraison 48 h</span><b>${rapTodo()}</b><small>à faire par les commerciaux</small><small><span class="src">Fichier KPI · Livraison</span></small></div>
    <div class="kpi ${rel.length?"alert":""}"><span>Relances dues</span><b>${rel.length}</b><small>à faire aujourd'hui ou en retard</small><small><span class="src sv">Suivi des visites</span></small></div>
   </div>`;
   const grp=(key)=>{const M=new Map();const put=(k,f)=>{if(!k)return;const o=M.get(k)||{k,v:0,first:0,bb:0,td:0,o:0,c:0,l:0,pf:0,b:0};f(o);M.set(k,o)};
@@ -301,7 +303,7 @@ function tfBar(t){const K=D.kpi[t],idx=(FILT[t]||[]).map(re=>K.cols.findIndex(c=
 function table(t){const K=D.kpi[t],L=K.rows.filter(r=>pass(r,t)).sort((a,b)=>String(b._d).localeCompare(String(a._d))||String(b[0]).localeCompare(String(a[0])));const P=PAGE[t]||0,N=100;
   const ti=t==="visites"?D.I.visites.type:-1,cols=K.cols.map((c,i)=>i).filter(i=>K.rows.some(r=>String(r[i]||"").trim()));
   const isNum=i=>/prix|montant|km/i.test(K.cols[i]);
-  return (t==="livraison"?livSyn(L):"")+`<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV (${L.length} lignes)</button></div>${tfBar(t)}
+  return (t==="livraison"?rapCard()+livSyn(L):"")+`<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV (${L.length} lignes)</button></div>${tfBar(t)}
    <div class="scroll"><table><thead><tr>${cols.map(i=>`<th class="${isNum(i)?"num":""}">${esc(K.cols[i])}</th>`).join("")}</tr></thead><tbody>${L.slice(P*N,P*N+N).map(r=>`<tr class="click" data-k="${esc(r._k)}">${cols.map(i=>`<td class="${isNum(i)?"num":""}">${i===ti?`<span class="tag ${typeCls(r[i])}">${esc(r[i])}</span>`:isNum(i)?esc(fmtN(r[i])):esc(r[i])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${cols.length}" class="empty">Aucune ligne sur la période.</td></tr>`}</tbody></table></div>${L.length>N?pager(t,P,Math.ceil(L.length/N),L.length):""}</div>`}
 function finStats(L){const I=D.kpi.livraison.cols,mi=I.findIndex(c=>/modalit/i.test(c)),oi=I.findIndex(c=>/^organisme/i.test(c)),ce=1,md=I.findIndex(c=>/^mod[èe]les?$/i.test(c));
   const mode=r=>String(r[mi]||"").trim()||"Non renseigné",fin=r=>!/^comptant$/i.test(mode(r))&&mode(r)!=="Non renseigné";
@@ -310,6 +312,10 @@ function finStats(L){const I=D.kpi.livraison.cols,mi=I.findIndex(c=>/modalit/i.t
   return {L,F,cac,autres:F.length-cac-sans,sans,modes:cnt(L,mode),orgs:cnt(F,r=>orgN(r[oi])||"Organisme non renseigné"),centres:[...new Set(L.map(r=>r[ce]))].sort(),mode,fin,oi,mi,md,
     byCentre:c=>{const A=L.filter(r=>r[ce]===c),FA=A.filter(fin),k=FA.filter(r=>orgN(r[oi])==="CAC Finance").length;return {n:A.length,f:FA.length,cac:k,modes:Object.fromEntries(cnt(A,mode))}}}}
 const pc=(a,b)=>b?Math.round(a*1000/b)/10+" %":"—";
+function rapCard(){const ce=$("fCe").value,co=$("fCo").value,R0=(D.rappels||[]).filter(x=>(!ce||x.centre===ce)&&(!co||sameN(x.commercial,co))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const todo=R0.filter(x=>!x.fait).length,dt=x=>x?new Date(x).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  return `<div class="card"><div class="hd"><div><h2>Rappels de livraison à 48 h</h2><span class="note">Livraisons saisies dans KPI depuis 48 h (7 derniers jours). Un e-mail vous est envoyé pour chacune, une seule fois.</span></div><span class="tag ${todo?"s-Perdu":"s-Commande"}">${todo} à faire</span></div>
+   <div class="scroll"><table><thead><tr><th>Livraison saisie le</th><th>Centre</th><th>Commercial</th><th>Client</th><th>Modèle</th><th>N° commission</th><th>E-mail envoyé</th><th>Rappel</th></tr></thead><tbody>${R0.map(x=>`<tr><td>${esc(dt(x.date))}</td><td>${esc(x.centre)}</td><td>${esc(x.commercial)}</td><td><b>${esc(x.client)}</b>${x.bp?`<br><span class="note">BP ${esc(x.bp)}</span>`:""}</td><td>${esc([x.modele,x.version].filter(Boolean).join(" · "))}</td><td>${esc(x.comm)}</td><td>${x.notifie?esc(dt(x.notifie)):"<span class='note'>à la prochaine heure</span>"}</td><td>${x.fait?`<span class="tag s-Commande">Fait le ${esc(dt(x.fait))}</span> <button class="btn l" type="button" data-rap="${esc(x.cle)}" data-annul="1" style="min-height:28px;padding:2px 8px">Annuler</button>`:`<button class="btn" type="button" data-rap="${esc(x.cle)}" style="min-height:30px;padding:4px 10px">Rappel fait</button>`}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">Aucun rappel en cours.</td></tr>`}</tbody></table></div></div>`}
 function livSyn(L){if(!L.length)return"";const X=finStats(L),modes=X.modes.map(m=>m[0]);
   return `<div class="kpis"><div class="kpi"><span>Livraisons</span><b>${L.length}</b><small>sur la sélection</small></div>
    <div class="kpi"><span>Financées</span><b>${X.F.length}</b><small>${pc(X.F.length,L.length)} des livraisons (hors comptant)</small></div>
@@ -324,7 +330,8 @@ function docsV(){const L=D.docs.filter(r=>pass(r,"docs")).sort((a,b)=>String(b._
   return `<div class="card"><div class="hd"><div><h2>Proformas et bons de commande</h2><span class="src gc">Source : Gestion commerciale (registre central)</span></div><button class="btn l" type="button" data-csv="docs">Exporter en CSV</button></div>
   <div class="scroll"><table><thead><tr><th>Document</th><th>N°</th><th>Date</th><th>Centre</th><th>Conseiller</th><th>Client</th><th>Téléphone</th><th>N° commission</th><th>Modèle</th><th class="num">Montant TTC</th></tr></thead><tbody>${L.map(r=>`<tr class="click" data-k="${esc(r._k)}"><td><span class="tag ${/^PF-/.test(r[1])?"s-Proforma":"s-Commande"}">${esc(docLabel(r[1]))}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td class="num">${esc(r[13])}</td></tr>`).join("")||`<tr><td colspan="10" class="empty">Aucun document.</td></tr>`}</tbody></table></div></div>`}
 $("view").addEventListener("change",e=>{const f=e.target.closest("[data-tf]");if(!f)return;const [t,i]=f.dataset.tf.split(":");TF[t]=TF[t]||{};TF[t][i]=f.value;store.set("vis.tf",TF);PAGE={};render()});
-$("view").addEventListener("click",e=>{const tr0=e.target.closest("[data-tfr]");if(tr0){TF[tr0.dataset.tfr]={};store.set("vis.tf",TF);PAGE={};render();return}const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
+$("view").addEventListener("click",async e=>{const rb=e.target.closest("[data-rap]");if(rb){rb.disabled=true;try{const r=await api({a:"rappel_fait",cle:rb.dataset.rap,annuler:!!rb.dataset.annul});if(r&&r.ok){const x=D.rappels.find(y=>y.cle===rb.dataset.rap);if(x){x.fait=rb.dataset.annul?"":new Date().toISOString()}render()}else alert(ERR[r&&r.error]||"Enregistrement impossible.")}catch(_){alert("Pas de connexion internet.")}return}
+  const tr0=e.target.closest("[data-tfr]");if(tr0){TF[tr0.dataset.tfr]={};store.set("vis.tf",TF);PAGE={};render();return}const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
   const cf=e.target.closest("[data-cf]");if(cf){CF=cf.dataset.cf;store.set("vis.cf",CF);PAGE={};render();return}
   const cs=e.target.closest("[data-csv]");if(cs){csv(cs.dataset.csv);return}
   const tr=e.target.closest("tr[data-k]");if(tr&&tr.dataset.k)fiche(tr.dataset.k)});
