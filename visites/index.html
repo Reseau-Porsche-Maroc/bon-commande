@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Suivi des visites · Porsche Maroc</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--ink:#121214;--mut:#6b6d70;--line:#e2e3e5;--bg:#f4f4f5;--card:#fff;--red:#d5001c;--ok:#1d7a3e;--warn:#b25e00;--blue:#1f4e8c;--r:10px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden,[hidden]{display:none!important}
+header.top{position:sticky;top:0;z-index:20;background:#000;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+header.top img{width:26px;height:33px}
+header.top .brand{font-weight:700;letter-spacing:.28em;font-size:14px}
+header.top .sub{font-size:12px;color:#bbb;letter-spacing:.06em}
+header.top .sp{flex:1}
+header.top .me{font-size:13px;color:#ddd;text-align:right}
+header.top a,header.top button{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:6px 11px;font-size:13px;text-decoration:none}
+header.top a:hover,header.top button:hover{border-color:#fff}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);padding:0 14px;position:sticky;top:53px;z-index:15}
+nav.tabs button{border:0;background:none;padding:12px 12px;border-bottom:3px solid transparent;white-space:nowrap;color:var(--mut);font-weight:600}
+nav.tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--red)}
+nav.tabs .n{font-weight:400;color:var(--mut);font-size:12px;margin-left:4px}
+main{max-width:1440px;margin:0 auto;padding:16px 18px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.bar label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.bar select,.bar input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;min-width:150px}
+.bar .grow{flex:1;min-width:200px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;min-height:38px}
+.btn.l{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.src{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.02em;border-radius:20px;padding:2px 9px;background:#eef1f6;color:var(--blue);white-space:nowrap}
+.src.gc{background:#f3ecf8;color:#6a2c91}.src.sv{background:#eaf5ee;color:var(--ok)}
+.note{font-size:12px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.15}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi small{display:block;font-size:11px;color:var(--mut);margin-top:4px}
+.kpi.alert b{color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap;background:#fafafa;position:sticky;top:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
+.tag{display:inline-block;font-size:11.5px;border-radius:6px;padding:1px 7px;background:#f0f0f1;white-space:nowrap}
+.t-first{background:#e6f0ff;color:#1f4e8c}.t-beback{background:#fff1dd;color:#8a4b00}.t-walk{background:#eaf5ee;color:#1d7a3e}.t-crc{background:#f3ecf8;color:#6a2c91}
+.s-Perdu{background:#fde8ea;color:var(--red)}.s-Commande{background:#eaf5ee;color:var(--ok)}.s-Livré{background:#e3f1ea;color:#0d5a2b;font-weight:600}.s-Proforma{background:#e6f0ff;color:var(--blue)}
+.late{color:var(--red);font-weight:600}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px;color:var(--mut)}
+/* login */
+.login{max-width:440px;margin:7vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 26px 20px}
+.login h1{letter-spacing:.3em;font-size:22px;margin:10px 0 2px}
+.login p{color:var(--mut);margin:0 0 16px}
+.login label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+.login input,.login select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.login .btn{width:100%;margin-top:16px;min-height:46px}
+.err{color:var(--red);font-size:14px;margin-top:10px}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;justify-content:flex-end}
+.panel{background:#fff;width:min(760px,100%);height:100%;overflow:auto;padding:18px 20px 40px;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.panel h2{margin:0;font-size:20px}
+.panel .x{float:right;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.grid .full{grid-column:1/-1}
+.f label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;font-weight:400;background:#fff;width:100%}
+.f textarea{min-height:70px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tl{list-style:none;padding:0;margin:8px 0 0}
+.tl li{border-left:3px solid var(--line);padding:6px 0 8px 12px;margin-left:4px}
+.tl li b{font-size:13.5px}
+.tl li .d{font-size:12px;color:var(--mut)}
+.msg{padding:9px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.o{background:#eaf5ee;color:var(--ok)}.msg.w{background:#fde8ea;color:var(--red)}
+.load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(244,244,245,.8);z-index:60;font-weight:600}
+@media(max-width:700px){main{padding:12px 10px 60px}.grid{grid-template-columns:1fr}header.top .me{display:none}.bar select,.bar input{min-width:0;width:100%}.bar label{flex:1 1 45%}.kpi b{font-size:22px}nav.tabs{top:auto;position:relative}}
+@media print{header.top,nav.tabs,.bar,.btn{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="vLogin" class="hidden">
+  <div class="login">
+    <img src="../icon-192.png" alt="" width="34" height="34">
+    <h1>PORSCHE MAROC</h1>
+    <p>Suivi des visites : e-mail professionnel et code à 6 chiffres de votre application d'authentification.</p>
+    <label for="lAcc">Accès</label>
+    <select id="lAcc"><option value="casablanca">Casablanca</option><option value="marrakech">Marrakech</option><option value="agadir">Agadir</option><option value="tanger">Tanger</option><option value="rabat">Rabat</option><option value="direction">Direction CAC</option></select>
+    <label for="lMail">E-mail professionnel</label>
+    <input id="lMail" type="email" autocomplete="username" inputmode="email">
+    <label for="lCode">Code de l'application d'authentification</label>
+    <input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 chiffres">
+    <button class="btn" id="lOk" type="button">Se connecter</button>
+    <div class="err" id="lErr"></div>
+    <p class="note" style="margin-top:14px">Responsable réseau : ouvrez cette page depuis Gestion commerciale, bouton « Suivi des visites ».</p>
+  </div>
+</div>
+
+<div id="vApp" class="hidden">
+<header class="top">
+  <img src="../icon-192.png" alt="">
+  <div><div class="brand">PORSCHE MAROC</div><div class="sub">SUIVI DES VISITES · VUE RÉSEAU</div></div>
+  <div class="sp"></div>
+  <div class="me" id="me"></div>
+  <a href="../" id="toGC">Gestion commerciale</a>
+  <button type="button" id="refresh">Actualiser</button>
+  <button type="button" id="logout">Déconnexion</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main>
+  <div class="bar">
+    <label>Période<select id="fMo"></select></label>
+    <label id="fCeL">Centre<select id="fCe"></select></label>
+    <label id="fCoL">Commercial<select id="fCo"></select></label>
+    <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
+    <button class="btn red" id="newVis" type="button">+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button">Rapport PowerPoint</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
+  </div>
+  <div id="view"></div>
+  <p class="note" id="foot"></p>
+</main>
+</div>
+<div id="ov" class="ov hidden"><div class="panel" id="panel"></div></div>
+<div id="load" class="load hidden">Chargement…</div>
+
+<script>
+"use strict";
+const GS="https://script.google.com/macros/s/AKfycbyJlR1I2V-ur9Vaw-bOZcXSYKy0IeKUFC4mP1aAePHYUQ6XcQcOUNOv3w4tIUkwMlOi9A/exec";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const nk=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const tel9=s=>{const d=String(s||"").replace(/\D/g,"");return d.length>=9?d.slice(-9):""};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const TYPES=[["Première visite","First","t-first"],["Be-back","Be Back","t-beback"],["Walk-in","Walk-in","t-walk"],["Lead CRC","Appel CRC","t-crc"]];
+const MODELES=["718","911","Taycan","Taycan Cross Turismo","Panamera","Macan","Macan BEV","Cayenne","Cayenne Coupé","Cayenne BEV"];
+const STATUTS=["En cours","Proforma","Commande","Livré","Perdu"];
+const MOTIFS=["Prix","Délai de livraison","Concurrence","Financement refusé","Reprise","Projet reporté","Sans suite","Autre"];
+const ORIGINES=["Site Porsche","Appel CRC","Réseaux sociaux","E-mail","Événement","Recommandation","Autre"];
+const TABS=[["dash","Tableau de bord"],["visites","Visites"],["clients","Clients & relances"],["offres","Offres"],["commandes","Commandes"],["livraison","Livraisons"],["td","Test drives"],["docs","Gestion commerciale"]];
+const SRC={visites:"Fichier KPI · Visites",offres:"Fichier KPI · Offres",commandes:"Fichier KPI · Commandes",livraison:"Fichier KPI · Livraison",td:"Fichier KPI · Test drives",docs:"Gestion commerciale",suivi:"Suivi des visites"};
+let S=null,D=null,TAB=store.get("vis.tab")||"dash",PAGE={};
+
+/* ---------- session ---------- */
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");return decodeURIComponent(escape(atob(s+"===".slice((s.length+3)%4))))}
+function initSession(){
+  const m=location.hash.match(/[#&]g=([^&]+)/);
+  if(m){try{const o=JSON.parse(b64d(m[1]));if(o&&(o.t||o.j))store.set("vis.sess",{t:o.t||"",j:o.j||"",at:Date.now()})}catch(_){}history.replaceState(null,"",location.pathname+location.search)}
+  S=store.get("vis.sess");
+  if(!S){const d=store.get("voa.dev");if(d&&d.jeton&&(!d.exp||d.exp>Date.now()))S={t:"",j:d.jeton,at:Date.now()}}
+  return !!S}
+async function api(o){const r=await fetch(GS,{method:"POST",body:JSON.stringify(Object.assign({t:S&&S.t||"",j:S&&S.j||""},o))});return r.json()}
+const ERR={jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès refusé.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
+function showLogin(msg){$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=msg||""}
+$("lOk").addEventListener("click",async()=>{const email=$("lMail").value.trim().toLowerCase(),code=$("lCode").value.replace(/\D/g,""),site=$("lAcc").value;
+  if(!email||code.length!==6){$("lErr").textContent="Saisissez votre e-mail et le code à 6 chiffres.";return}
+  $("lOk").disabled=true;$("lErr").textContent="";
+  try{const r=await fetch(GS,{method:"POST",body:JSON.stringify({a:"verifier",email,site,code})}).then(x=>x.json());
+    if(!r||!r.ok){$("lErr").textContent=ERR[r&&r.error]||"Connexion impossible.";return}
+    S={t:"",j:r.jeton,at:Date.now()};store.set("vis.sess",S);$("lCode").value="";await boot()}
+  catch(_){$("lErr").textContent="Pas de connexion internet."}finally{$("lOk").disabled=false}});
+$("lCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("lOk").click()});
+$("logout").addEventListener("click",()=>{store.set("vis.sess",null);S=null;D=null;showLogin("")});
+$("refresh").addEventListener("click",()=>load());
+
+/* ---------- données ---------- */
+const dmy=s=>{const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):(String(s||"").match(/^\d{4}-\d{2}-\d{2}/)||[""])[0]};
+const frD=iso=>iso?iso.slice(8,10)+"/"+iso.slice(5,7)+"/"+iso.slice(0,4):"";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function col(t,re){const c=D.kpi[t].cols;return c.findIndex(x=>re.test(x))}
+function prep(){
+  const K=D.kpi;
+  // index utiles par onglet
+  const I={};
+  for(const t of ["visites","offres","commandes","livraison","td"]){const c=K[t].cols;I[t]={
+    date:t==="visites"?col(t,/^Date de visite/i):t==="td"?col(t,/^Date d[ée]part/i):0,
+    centre:1,comm:c.findIndex((x,i)=>i>0&&/commercial|^colonne 3$/i.test(x)),client:c.findIndex(x=>/nom (du )?client/i.test(x)),
+    bp:c.findIndex(x=>/bp/i.test(x)),tel:c.findIndex(x=>/t[ée]l[ée]?phone/i.test(x)),model:c.findIndex(x=>/^mod[èe]les?$/i.test(x)),version:c.findIndex(x=>/^version/i.test(x)),
+    type:c.findIndex(x=>/^type de visite/i.test(x)),comm2:-1}}
+  if(I.offres.comm<0)I.offres.comm=2;
+  D.I=I;
+  UF=new Map();const recs=[];
+  for(const t in I){for(const r of K[t].rows){r._d=dmy(r[I[t].date])||dmy(r[0]);r._ids=idsOf(r[I[t].centre],r[I[t].bp],r[I[t].tel],r[I[t].client]);unite(r._ids);recs.push(r)}}
+  for(const r of D.docs){r._d=dmy(r[2])||dmy(r[0]);r._ids=idsOf(r[3],"",r[6],r[5]);unite(r._ids);recs.push(r)}
+  for(const s of D.suivi){s._ids=idsOf(s.concession,s.bp,s.tel,(s.prenom+" "+s.nom).trim());unite(s._ids);recs.push(s)}
+  for(const r of recs)r._k=r._ids.length?uf(r._ids[0]):"";
+  // regroupement des clients
+  const C=new Map();const add=(k,f)=>{if(!k)return;let c=C.get(k);if(!c){c={k,ev:[],visites:0,td:0,offres:0,commandes:0,livraison:0,docs:0,centre:"",comm:"",nom:"",tel:"",bp:"",last:"",first:""};C.set(k,c)}f(c)};
+  const ev=(t,r,c,label,detail)=>{c.ev.push({src:t,d:r._d,label,detail});if(r._d&&r._d>c.last)c.last=r._d;if(r._d&&(!c.first||r._d<c.first))c.first=r._d};
+  for(const t of ["visites","td","offres","commandes","livraison"]){const ix=I[t];for(const r of K[t].rows)add(r._k,c=>{c[t]++;c.centre=c.centre||r[1];c.comm=r[ix.comm]||c.comm;c.nom=c.nom||String(r[ix.client]||"").trim();if(ix.tel>=0&&r[ix.tel])c.tel=c.tel||r[ix.tel];if(ix.bp>=0&&r[ix.bp])c.bp=c.bp||r[ix.bp];
+    ev(t,r,c,t==="visites"?"Visite "+(r[ix.type]||""):t==="td"?"Test drive":t==="offres"?"Offre":t==="commandes"?"Commande":"Livraison",[r[ix.model],r[ix.version]].filter(Boolean).join(" · ")+(t==="visites"&&r[col("visites",/actuel/i)]?" · véhicule actuel : "+r[col("visites",/actuel/i)]:"")+(t==="offres"&&r[col("offres",/remis/i)]?" · "+fmtN(r[col("offres",/remis/i)])+" MAD remisé":"")+(t==="commandes"&&r[col("commandes",/commission/i)]?" · N° "+r[col("commandes",/commission/i)]:"")+(t==="visites"&&r[ix.type+0]&&r[col("visites",/^heure/i)]?" · "+r[col("visites",/^heure/i)]:""))})}
+  for(const r of D.docs)add(r._k,c=>{c.docs++;c.centre=c.centre||r[3];c.comm=c.comm||r[4];c.nom=c.nom||r[5];c.tel=c.tel||r[6];ev("docs",r,c,docLabel(r[1])+" "+r[1],[r[8],r[13]].filter(Boolean).join(" · "))});
+  for(const s of D.suivi)add(s._k,c=>{if(c.suivi&&String(c.suivi.modif)>String(s.modif))return;c.suivi=s;c.centre=c.centre||s.concession;c.comm=c.comm||s.conseiller;c.nom=c.nom||(s.prenom+" "+s.nom).trim();c.tel=c.tel||s.tel;c.bp=c.bp||s.bp});
+  for(const c of C.values()){c.statut=c.suivi&&c.suivi.statut&&c.suivi.statut!=="En cours"?c.suivi.statut:c.livraison?"Livré":c.commandes||D.docs.some(r=>r._k===c.k&&!/^PF-/.test(r[1]))?"Commande":c.offres||c.docs?"Proforma":"En cours";
+    if(c.suivi&&c.suivi.statut==="Perdu")c.statut="Perdu";c.ev.sort((a,b)=>String(b.d).localeCompare(String(a.d)))}
+  D.C=C;
+  // listes de filtres
+  const mos=new Set();for(const t in I)for(const r of K[t].rows)if(r._d)mos.add(r._d.slice(0,7));
+  const cur=$("fMo").value;$("fMo").innerHTML=`<option value="">Toute l'année</option>`+[...mos].sort().reverse().map(m=>`<option value="${m}">${MOIS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");
+  $("fMo").value=cur&&mos.has(cur)?cur:(mos.has(today().slice(0,7))?today().slice(0,7):"");
+  const all=D.moi.site==="*";$("fCeL").hidden=!all;$("fCe").innerHTML=`<option value="">Tous les centres</option>`+D.centres.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("fCoL").hidden=!D.moi.chef;fillComm()}
+function fillComm(){const ce=$("fCe").value,N=new Map();for(const t in D.I)for(const r of D.kpi[t].rows)if(!ce||r[1]===ce){const n=String(r[D.I[t].comm]||"").trim();if(n)N.set(nk(n),n)}
+  const cur=$("fCo").value;$("fCo").innerHTML=`<option value="">Tous les commerciaux</option>`+[...N.values()].sort((a,b)=>a.localeCompare(b)).map(n=>`<option>${esc(n)}</option>`).join("");$("fCo").value=[...N.values()].includes(cur)?cur:""}
+const docLabel=no=>/^PF-/.test(no)?"Proforma":/^BA-/.test(no)?"Bon de commande Achat":"Bon de commande";
+/* Dédoublonnage : un client = toutes les lignes qui partagent un N° de BP, un téléphone, ou le même nom dans le même centre (ordre des mots indifférent). */
+const bad=d=>new Set(d).size<=2;
+function idsOf(centre,bp,tel,nom){const o=[],b=String(bp||"").replace(/\D/g,""),t=tel9(tel),n=String(nom||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(Boolean).sort().join(" ");
+  if(b.length>=6&&!bad(b))o.push("bp:"+b);if(t&&!bad(t))o.push("t:"+t);if(n.replace(/ /g,"").length>=4)o.push("n:"+String(centre||"").trim().toLowerCase()+"|"+n);return o}
+let UF=new Map();const uf=x=>{let p=UF.get(x);if(p===undefined){UF.set(x,x);return x}if(p===x)return x;const r=uf(p);UF.set(x,r);return r};
+const unite=ids=>{if(!ids.length)return"";let a=uf(ids[0]);for(const i of ids.slice(1)){const b=uf(i);if(b!==a)UF.set(b,a)}return a};
+function keyOf(centre,bp,tel,nom){const ids=idsOf(centre,bp,tel,nom);return ids.length?uf(ids[0]):""}
+const fmtN=v=>{const n=Number(String(v).replace(/[^\d.,-]/g,"").replace(/\s/g,"").replace(",","."));return isFinite(n)&&String(v).trim()?n.toLocaleString("fr-FR",{maximumFractionDigits:0}):String(v||"")};
+const sameN=(a,b)=>{a=nk(a);b=nk(b);if(!a||!b)return false;if(a===b)return true;if(Math.abs(a.length-b.length)>2)return false;const m=a.length,n=b.length;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]<=2};
+function pass(r,t,dateOnly){const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
+  if(mo&&!(r._d||"").startsWith(mo))return false;
+  const centre=t==="docs"?r[3]:r[1];if(ce&&centre!==ce)return false;
+  if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
+  if(q&&!dateOnly&&!nk(r.join(" ")).includes(q))return false;return true}
+function passCC(r,t){const ce=$("fCe").value,co=$("fCo").value;if(ce&&r[1]!==ce)return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
+async function load(){$("load").classList.remove("hidden");
+  try{const r=await api({a:"reseau"});
+    if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){store.set("vis.sess",null);showLogin(ERR[r.error])}else alert(ERR[r&&r.error]||"Lecture impossible.");return}
+    D=r;prep();$("me").innerHTML=`<b>${esc(D.moi.nom)}</b><br>${esc(D.moi.titre||"")}${D.moi.site!=="*"?" · "+esc(D.moi.site):" · tout le réseau"}`;
+    $("foot").textContent="Données lues le "+new Date(D.at).toLocaleString("fr-FR")+" · Fichier KPI (Visites, Offres, Commandes, Livraison, Test drives), registre Gestion commerciale et fiches de suivi.";
+    render()}
+  catch(e){console.error(e);alert("Pas de connexion internet ou serveur indisponible.")}finally{$("load").classList.add("hidden")}}
+async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden");await load()}
+
+/* ---------- rendu ---------- */
+["fMo","fCe","fCo"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="fCe")fillComm();PAGE={};render()}));
+let qT=null;$("fQ").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{PAGE={};render()},250)});
+function tabs(){const n=t=>t==="dash"?"":t==="clients"?[...D.C.values()].filter(c=>passC(c)).length:t==="docs"?D.docs.filter(r=>pass(r,"docs")).length:D.kpi[t].rows.filter(r=>pass(r,t)).length;
+  $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="${TAB===k}">${l}${k==="dash"?"":`<span class="n">${n(k)}</span>`}</button>`).join("")}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;TAB=b.dataset.t;store.set("vis.tab",TAB);render()});
+function render(){if(!D)return;tabs();const v=$("view");
+  if(TAB==="dash")v.innerHTML=dash();else if(TAB==="clients")v.innerHTML=clients();else if(TAB==="docs")v.innerHTML=docsV();else v.innerHTML=table(TAB)}
+const typeCls=t=>{const x=nk(t);return x==="first"?"t-first":x==="beback"?"t-beback":x==="walkin"?"t-walk":/crc/.test(x)?"t-crc":""};
+function dash(){
+  const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs"));
+  const ti=D.I.visites.type,byT={};V.forEach(r=>{const t=String(r[ti]||"Autre").trim()||"Autre";byT[t]=(byT[t]||0)+1});
+  const fb=(byT["First"]||0)+(byT["Be Back"]||0)+(byT["Walk-in"]||0)+(byT["Appel CRC"]||0);
+  const rel=[...D.C.values()].filter(c=>c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut)&&passC(c,true));
+  const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
+  let h=`<div class="kpis">
+   <div class="kpi"><span>Visites</span><b>${V.length}</b><small>${["First","Be Back","Walk-in","Appel CRC"].map(t=>`${t==="First"?"1re visite":t} ${byT[t]||0}`).join(" · ")}${V.length-fb?" · autres "+(V.length-fb):""}</small><small><span class="src">Fichier KPI</span></small></div>
+   <div class="kpi"><span>Test drives</span><b>${TD.length}</b><small>${pct(TD.length,V.length)} des visites</small><small><span class="src">Fichier KPI</span></small></div>
+   <div class="kpi"><span>Offres</span><b>${O.length}</b><small>${pct(O.length,V.length)} des visites</small><small><span class="src">Fichier KPI</span></small></div>
+   <div class="kpi"><span>Commandes</span><b>${CM.length}</b><small>transformation ${pct(CM.length,V.length)} des visites</small><small><span class="src">Fichier KPI</span></small></div>
+   <div class="kpi"><span>Livraisons</span><b>${L.length}</b><small>&nbsp;</small><small><span class="src">Fichier KPI</span></small></div>
+   <div class="kpi"><span>Proformas / bons</span><b>${DC.filter(r=>/^PF-/.test(r[1])).length} / ${DC.filter(r=>!/^PF-/.test(r[1])).length}</b><small>établis dans l'application</small><small><span class="src gc">Gestion commerciale</span></small></div>
+   <div class="kpi ${rel.length?"alert":""}"><span>Relances dues</span><b>${rel.length}</b><small>à faire aujourd'hui ou en retard</small><small><span class="src sv">Suivi des visites</span></small></div>
+  </div>`;
+  const grp=(key)=>{const M=new Map();const put=(k,f)=>{if(!k)return;const o=M.get(k)||{k,v:0,first:0,bb:0,td:0,o:0,c:0,l:0,pf:0,b:0};f(o);M.set(k,o)};
+    const nm=(t,r)=>key==="c"?r[1]:normName(r[D.I[t].comm]);
+    V.forEach(r=>put(nm("visites",r),o=>{o.v++;const t=nk(r[ti]);if(t==="first")o.first++;if(t==="beback")o.bb++}));TD.forEach(r=>put(nm("td",r),o=>o.td++));O.forEach(r=>put(nm("offres",r),o=>o.o++));CM.forEach(r=>put(nm("commandes",r),o=>o.c++));L.forEach(r=>put(nm("livraison",r),o=>o.l++));
+    DC.forEach(r=>put(key==="c"?r[3]:normName(r[4]),o=>/^PF-/.test(r[1])?o.pf++:o.b++));
+    return [...M.values()].sort((a,b)=>b.v-a.v||b.c-a.c)};
+  const tb=(title,rows,lab)=>`<div class="card"><div class="hd"><h2>${title}</h2><span class="src">Fichier KPI</span></div><div class="scroll"><table><thead><tr><th>${lab}</th><th class="num">Visites</th><th class="num">1re visite</th><th class="num">Be Back</th><th class="num">Test drives</th><th class="num">Offres</th><th class="num">Commandes</th><th class="num">Transfo.</th><th class="num">Livraisons</th><th class="num">Proformas <span class="src gc">GC</span></th><th class="num">Bons <span class="src gc">GC</span></th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(o.k)}</td><td class="num"><b>${o.v}</b></td><td class="num">${o.first}</td><td class="num">${o.bb}</td><td class="num">${o.td}</td><td class="num">${o.o}</td><td class="num">${o.c}</td><td class="num">${pct(o.c,o.v)}</td><td class="num">${o.l}</td><td class="num">${o.pf}</td><td class="num">${o.b}</td></tr>`).join("")||`<tr><td colspan="11" class="empty">Aucune donnée sur la période.</td></tr>`}</tbody></table></div></div>`;
+  if(D.moi.site==="*"&&!$("fCe").value)h+=tb("Par centre",grp("c"),"Centre");
+  if(D.moi.chef)h+=tb("Par commercial",grp("p"),"Commercial");
+  if(rel.length)h+=`<div class="card"><div class="hd"><h2>Relances à faire</h2><span class="src sv">Suivi des visites</span></div>${clientTable(rel.sort((a,b)=>a.suivi.relance.localeCompare(b.suivi.relance)).slice(0,30))}</div>`;
+  return h}
+const NN=new Map();function normName(n){n=String(n||"").trim();if(!n)return"";const k=nk(n);if(NN.has(k))return NN.get(k);for(const [kk,v] of NN)if(sameN(kk,k)){NN.set(k,v);return v}NN.set(k,n);return n}
+function passC(c,noQ){const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
+  if(ce&&c.centre!==ce)return false;if(co&&!sameN(c.comm,co))return false;if(mo&&!c.ev.some(e=>(e.d||"").startsWith(mo))&&!(c.suivi&&String(c.suivi.relance||"").startsWith(mo)))return false;
+  if(q&&!noQ&&!nk([c.nom,c.tel,c.bp,c.comm,c.centre,c.suivi&&c.suivi.interet].join(" ")).includes(q))return false;return true}
+let CF=store.get("vis.cf")||"tous";
+function clients(){const L=[...D.C.values()].filter(c=>passC(c)).filter(c=>CF==="tous"||(CF==="relance"?c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut):c.statut===CF));
+  L.sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+  return `<div class="card"><div class="hd"><div><h2>Clients</h2><span class="note">Un client regroupe ses visites, test drives, offres, commandes et livraisons (fichier KPI), ses proformas et bons (Gestion commerciale) et sa fiche de suivi. Rapprochement par N° de BP, puis téléphone, puis nom.</span></div>
+   <div class="chips" id="cf">${[["tous","Tous"],["relance","À relancer"],["En cours","En cours"],["Proforma","Proforma"],["Commande","Commande"],["Livré","Livré"],["Perdu","Perdu"]].map(([k,l])=>`<button type="button" data-cf="${k}" aria-pressed="${CF===k}">${l}</button>`).join("")}</div></div>
+   ${clientTable(L,true)}<button class="btn l" type="button" data-csv="clients">Exporter en CSV</button></div>`}
+function clientTable(L,pg){const P=PAGE.c||0,N=100,S2=pg?L.slice(P*N,P*N+N):L;
+  return `<div class="scroll"><table><thead><tr><th>Client</th><th>Téléphone</th><th>Centre</th><th>Commercial</th><th>Dernier contact</th><th class="num">Visites</th><th class="num">TD</th><th class="num">Offres</th><th class="num">Cmd</th><th class="num">Docs GC</th><th>Statut</th><th>Relance</th></tr></thead><tbody>${S2.map(c=>{const rel=c.suivi&&c.suivi.relance;return `<tr class="click" data-k="${esc(c.k)}"><td><b>${esc(c.nom||"—")}</b>${c.bp?`<br><span class="note">BP ${esc(c.bp)}</span>`:""}</td><td>${esc(c.tel)}</td><td>${esc(c.centre)}</td><td>${esc(c.comm)}</td><td>${esc(frD(c.last))}</td><td class="num">${c.visites}</td><td class="num">${c.td}</td><td class="num">${c.offres}</td><td class="num">${c.commandes}</td><td class="num">${c.docs}</td><td><span class="tag s-${esc(c.statut)}">${esc(c.statut)}</span></td><td class="${rel&&rel<=today()&&!["Perdu","Livré"].includes(c.statut)?"late":""}">${esc(frD(rel))}</td></tr>`}).join("")||`<tr><td colspan="12" class="empty">Aucun client.</td></tr>`}</tbody></table></div>${pg&&L.length>N?pager("c",P,Math.ceil(L.length/N),L.length):""}`}
+function pager(k,p,n,tot){return `<div class="pager">${tot} lignes · page ${p+1}/${n} <button class="btn l" type="button" data-pg="${k}:${p-1}" ${p<=0?"disabled":""}>‹</button><button class="btn l" type="button" data-pg="${k}:${p+1}" ${p>=n-1?"disabled":""}>›</button></div>`}
+function table(t){const K=D.kpi[t],L=K.rows.filter(r=>pass(r,t)).sort((a,b)=>String(b._d).localeCompare(String(a._d))||String(b[0]).localeCompare(String(a[0])));const P=PAGE[t]||0,N=100;
+  const ti=t==="visites"?D.I.visites.type:-1,cols=K.cols.map((c,i)=>i).filter(i=>K.rows.some(r=>String(r[i]||"").trim()));
+  const isNum=i=>/prix|montant|km/i.test(K.cols[i]);
+  return `<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV</button></div>
+   <div class="scroll"><table><thead><tr>${cols.map(i=>`<th class="${isNum(i)?"num":""}">${esc(K.cols[i])}</th>`).join("")}</tr></thead><tbody>${L.slice(P*N,P*N+N).map(r=>`<tr class="click" data-k="${esc(r._k)}">${cols.map(i=>`<td class="${isNum(i)?"num":""}">${i===ti?`<span class="tag ${typeCls(r[i])}">${esc(r[i])}</span>`:isNum(i)?esc(fmtN(r[i])):esc(r[i])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${cols.length}" class="empty">Aucune ligne sur la période.</td></tr>`}</tbody></table></div>${L.length>N?pager(t,P,Math.ceil(L.length/N),L.length):""}</div>`}
+function docsV(){const L=D.docs.filter(r=>pass(r,"docs")).sort((a,b)=>String(b._d).localeCompare(String(a._d)));
+  return `<div class="card"><div class="hd"><div><h2>Proformas et bons de commande</h2><span class="src gc">Source : Gestion commerciale (registre central)</span></div><button class="btn l" type="button" data-csv="docs">Exporter en CSV</button></div>
+  <div class="scroll"><table><thead><tr><th>Document</th><th>N°</th><th>Date</th><th>Centre</th><th>Conseiller</th><th>Client</th><th>Téléphone</th><th>N° commission</th><th>Modèle</th><th class="num">Montant TTC</th></tr></thead><tbody>${L.map(r=>`<tr class="click" data-k="${esc(r._k)}"><td><span class="tag ${/^PF-/.test(r[1])?"s-Proforma":"s-Commande"}">${esc(docLabel(r[1]))}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td><td class="num">${esc(r[13])}</td></tr>`).join("")||`<tr><td colspan="10" class="empty">Aucun document.</td></tr>`}</tbody></table></div></div>`}
+$("view").addEventListener("click",e=>{const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
+  const cf=e.target.closest("[data-cf]");if(cf){CF=cf.dataset.cf;store.set("vis.cf",CF);PAGE={};render();return}
+  const cs=e.target.closest("[data-csv]");if(cs){csv(cs.dataset.csv);return}
+  const tr=e.target.closest("tr[data-k]");if(tr&&tr.dataset.k)fiche(tr.dataset.k)});
+
+/* ---------- fiche client ---------- */
+function fiche(k){const c=D.C.get(k);if(!c)return;const s=c.suivi||{};const [pre,...rest]=String(c.nom||"").split(/\s+/);
+  const lab={visites:"Fichier KPI · Visites",td:"Fichier KPI · Test drives",offres:"Fichier KPI · Offres",commandes:"Fichier KPI · Commandes",livraison:"Fichier KPI · Livraison",docs:"Gestion commerciale"};
+  $("panel").innerHTML=`<button class="x" type="button" data-close>Fermer</button><h2>${esc(c.nom||"Client")}</h2>
+   <p class="note">${esc(c.centre)} · ${esc(c.comm)}${c.tel?" · "+esc(c.tel):""}${c.bp?" · BP "+esc(c.bp):""} · <span class="tag s-${esc(c.statut)}">${esc(c.statut)}</span></p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"><button class="btn red" type="button" data-newv="${esc(k)}">+ Nouvelle visite pour ce client</button><button class="btn l" type="button" data-gc="${esc(k)}">Faire une proforma / un bon dans Gestion commerciale</button></div>
+   <div class="card f"><div class="hd"><h2>Fiche de suivi</h2><span class="src sv">Suivi des visites</span></div><div class="grid">
+    <label>Prénom<input id="sPre" value="${esc(s.prenom||(rest.length?pre:""))}"></label><label>Nom<input id="sNom" value="${esc(s.nom||(rest.length?rest.join(" "):pre||""))}"></label>
+    <label>Téléphone<input id="sTel" value="${esc(s.tel||c.tel||"")}" inputmode="tel"></label><label>E-mail<input id="sMail" type="email" value="${esc(s.mail||"")}"></label>
+    <label class="full">Adresse<input id="sAdr" value="${esc(s.adresse||"")}"></label>
+    <label>Intérêt<input id="sInt" value="${esc(s.interet||lastModel(c))}" placeholder="Modèle / version"></label><label>Origine du lead<select id="sOri"><option value="">—</option>${ORIGINES.map(o=>`<option${o===s.origine?" selected":""}>${o}</option>`).join("")}</select></label>
+    <label>Statut<select id="sSt">${STATUTS.map(o=>`<option${o===(s.statut||c.statut)?" selected":""}>${o}</option>`).join("")}</select></label>
+    <label id="sMoL">Motif de perte<select id="sMo"><option value="">—</option>${MOTIFS.map(o=>`<option${o===s.motif?" selected":""}>${o}</option>`).join("")}</select></label>
+    <label>Prochaine relance<input id="sRel" type="date" value="${esc(s.relance||"")}"></label><label>N° de BP<input id="sBp" value="${esc(s.bp||c.bp||"")}"></label>
+    <label class="full">Commentaire<textarea id="sCom">${esc(s.commentaire||"")}</textarea></label></div>
+    <div id="sMsg"></div><button class="btn" type="button" id="sSave">Enregistrer la fiche</button>${s.modif?`<span class="note" style="margin-left:10px">Modifiée le ${esc(new Date(s.modif).toLocaleString("fr-FR"))} par ${esc(s.par||"")}</span>`:""}</div>
+   <div class="card"><h2>Historique du client</h2><ul class="tl">${c.ev.map(e=>`<li><b>${esc(e.label)}</b> <span class="src ${e.src==="docs"?"gc":""}">${esc(lab[e.src])}</span><div class="d">${esc(frD(e.d))}${e.detail?" · "+esc(e.detail):""}</div></li>`).join("")||"<li>Aucun événement.</li>"}</ul></div>`;
+  const mo=()=>{$("sMoL").style.visibility=$("sSt").value==="Perdu"?"visible":"hidden"};$("sSt").addEventListener("change",mo);mo();
+  $("sSave").addEventListener("click",async()=>{const b=$("sSave");b.disabled=true;$("sMsg").innerHTML="";
+    const o={id:s.id||"",concession:c.centre,conseiller:s.conseiller||c.comm,prenom:$("sPre").value,nom:$("sNom").value,tel:$("sTel").value,mail:$("sMail").value,adresse:$("sAdr").value,interet:$("sInt").value,origine:$("sOri").value,statut:$("sSt").value,motif:$("sMo").value,relance:$("sRel").value,commentaire:$("sCom").value,bp:$("sBp").value,date:s.date||c.first||"",
+      docs:D.docs.filter(r=>r._k===k).map(r=>r[1])};
+    try{const r=await api({a:"suivi",s:o});if(!r||!r.ok){$("sMsg").innerHTML=`<div class="msg w">${esc(ERR[r&&r.error]||"Enregistrement impossible.")}</div>`;return}
+      $("sMsg").innerHTML=`<div class="msg o">Fiche enregistrée.</div>`;const i=D.suivi.findIndex(x=>x.id===r.suivi.id);if(i>=0)D.suivi[i]=r.suivi;else D.suivi.push(r.suivi);c.suivi=r.suivi;prep();render()}
+    catch(_){$("sMsg").innerHTML=`<div class="msg w">Pas de connexion internet.</div>`}finally{b.disabled=false}});
+  openP()}
+function lastModel(c){const e=c.ev.find(x=>x.detail&&x.src!=="livraison");return e?e.detail.split(" · ").slice(0,2).join(" · "):""}
+function openP(){$("ov").classList.remove("hidden");document.body.style.overflow="hidden"}
+function closeP(){$("ov").classList.add("hidden");document.body.style.overflow=""}
+$("ov").addEventListener("click",e=>{if(e.target===$("ov")||e.target.closest("[data-close]"))closeP();const n=e.target.closest("[data-newv]");if(n)visForm(D.C.get(n.dataset.newv));const g=e.target.closest("[data-gc]");if(g)toGC(D.C.get(g.dataset.gc))});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeP()});
+function toGC(c){const s=c.suivi||{};store.set("voa.prefill",{client:c.nom,tel:s.tel||c.tel,mail:s.mail||"",adr:s.adresse||"",model:s.interet||"",centre:c.centre,at:Date.now()});location.href="../"}
+
+/* ---------- nouvelle visite (écrite dans KPI > Visites) ---------- */
+$("newVis").addEventListener("click",()=>visForm(null));
+function visForm(c){const s=(c&&c.suivi)||{},nm=String(c&&c.nom||"").split(/\s+/),hh=new Date().getHours();
+  const slots=[];for(let h=8;h<=20;h++)slots.push(String(h).padStart(2,"0")+"-"+String(h+1).padStart(2,"0"));
+  const vers=[...new Set(D.kpi.visites.rows.map(r=>r[D.I.visites.version]).filter(Boolean))].sort();
+  const comms=[...new Set([...D.kpi.visites.rows].filter(r=>D.moi.site==="*"||r[1]===D.moi.site).map(r=>normName(r[D.I.visites.comm])).filter(Boolean))].sort();
+  $("panel").innerHTML=`<button class="x" type="button" data-close>Fermer</button><h2>Nouvelle visite</h2><p class="note">La visite est ajoutée dans le <b>fichier KPI, onglet Visites</b>, au même format que le formulaire, et la fiche de suivi du client est complétée.</p>
+   <div class="f"><div class="grid">
+    ${D.moi.site==="*"?`<label>Centre<select id="vCe">${D.centres.map(x=>`<option${x===(c&&c.centre)?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
+    ${D.moi.chef?`<label>Commercial<input id="vCo" list="vCoL" value="${esc(c&&c.comm||(D.moi.site==="*"?"":D.moi.nom))}"><datalist id="vCoL">${comms.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>`:""}
+    <div class="full"><label style="font-size:13px;font-weight:600">Type de visite</label><div class="chips" id="vTy">${TYPES.map(([l])=>`<button type="button" data-ty="${l}" aria-pressed="${c?l==="Be-back":false}">${l}</button>`).join("")}</div></div>
+    <label id="vOrL" class="hidden">Origine du lead CRC<select id="vOr"><option value="">—</option>${ORIGINES.map(o=>`<option>${o}</option>`).join("")}</select></label>
+    <label>Date de visite<input id="vDa" type="date" value="${today()}"></label>
+    <label>Heure de visite<select id="vHe">${slots.map(x=>`<option${+x.slice(0,2)===hh?" selected":""}>${x}</option>`).join("")}</select></label>
+    <label>Prénom<input id="vPr" value="${esc(s.prenom||(nm.length>1?nm[0]:""))}"></label><label>Nom<input id="vNo" value="${esc(s.nom||(nm.length>1?nm.slice(1).join(" "):nm[0]||""))}"></label>
+    <label>Téléphone<input id="vTe" inputmode="tel" value="${esc(s.tel||c&&c.tel||"")}"></label><label>N° de BP<input id="vBp" value="${esc(s.bp||c&&c.bp||"")}"></label>
+    <label>E-mail<input id="vMa" type="email" value="${esc(s.mail||"")}"></label><label>Adresse<input id="vAd" value="${esc(s.adresse||"")}"></label>
+    <label>Modèle<select id="vMo"><option value="">—</option>${MODELES.map(m=>`<option>${m}</option>`).join("")}</select></label>
+    <label>Version<input id="vVe" list="vVeL" placeholder="ex. Macan Base"><datalist id="vVeL">${vers.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
+    <label>Véhicule actuel du client<input id="vAc"></label><label>Prochaine relance<input id="vRe" type="date"></label>
+    <label class="full">Commentaire<textarea id="vCm"></textarea></label></div>
+    <div id="vMsg"></div><button class="btn red" type="button" id="vSave">Enregistrer la visite</button></div>`;
+  let ty=c?"Be-back":"";const syncT=()=>{[...$("vTy").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===ty));$("vOrL").classList.toggle("hidden",ty!=="Lead CRC")};syncT();
+  $("vTy").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){ty=b.dataset.ty;syncT()}});
+  $("vSave").addEventListener("click",async()=>{const m=$("vMsg");m.innerHTML="";
+    const v={concession:$("vCe")?$("vCe").value:"",conseiller:$("vCo")?$("vCo").value.trim():"",type:ty,date:$("vDa").value,heure:$("vHe").value,prenom:$("vPr").value.trim(),nom:$("vNo").value.trim(),tel:$("vTe").value.trim(),bp:$("vBp").value.trim(),modele:$("vMo").value,version:$("vVe").value.trim(),actuel:$("vAc").value.trim(),commentaire:$("vCm").value.trim(),
+      suivi:{id:s.id||"",mail:$("vMa").value.trim(),adresse:$("vAd").value.trim(),origine:ty==="Lead CRC"?$("vOr").value:(s.origine||""),relance:$("vRe").value,statut:s.statut||"En cours",commentaire:s.commentaire||"",interet:""}};
+    const miss=[!ty&&"le type de visite",!v.date&&"la date",!(v.prenom||v.nom)&&"le nom du client",!v.modele&&"le modèle",D.moi.chef&&D.moi.site==="*"&&!v.conseiller&&"le commercial"].filter(Boolean);
+    if(miss.length){m.innerHTML=`<div class="msg w">Indiquez ${esc(miss.join(", "))}.</div>`;return}
+    const b=$("vSave");b.disabled=true;
+    try{const r=await api({a:"visite",v});if(!r||!r.ok){m.innerHTML=`<div class="msg w">${esc(ERR[r&&r.error]||"Enregistrement impossible.")}</div>`;return}
+      m.innerHTML=`<div class="msg o">Visite ajoutée dans le fichier KPI.</div>`;setTimeout(()=>{closeP();load()},700)}
+    catch(_){m.innerHTML=`<div class="msg w">Pas de connexion internet.</div>`}finally{b.disabled=false}});
+  openP()}
+
+/* ---------- export CSV ---------- */
+function csv(t){let head,rows;
+  if(t==="clients"){head=["Client","N° de BP","Téléphone","Centre","Commercial","Dernier contact","Visites","Test drives","Offres","Commandes","Livraisons","Docs Gestion commerciale","Statut","Prochaine relance","E-mail","Adresse","Commentaire"];
+    rows=[...D.C.values()].filter(c=>passC(c)).map(c=>{const s=c.suivi||{};return [c.nom,c.bp,c.tel,c.centre,c.comm,frD(c.last),c.visites,c.td,c.offres,c.commandes,c.livraison,c.docs,c.statut,frD(s.relance),s.mail,s.adresse,s.commentaire]})}
+  else if(t==="docs"){head=["Document","N°","Date","Centre","Conseiller","Client","Téléphone","N° commission","Modèle","Montant TTC"];rows=D.docs.filter(r=>pass(r,"docs")).map(r=>[docLabel(r[1]),r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[13]])}
+  else{head=D.kpi[t].cols;rows=D.kpi[t].rows.filter(r=>pass(r,t)).map(r=>head.map((_,i)=>r[i]))}
+  const q=x=>{x=String(x??"");return /[";\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  const txt="\ufeff"+[head,...rows].map(r=>r.map(q).join(";")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"}));a.download="Suivi_visites_"+t+"_"+($("fMo").value||"annee")+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+
+/* ---------- Rapport PowerPoint (période, centre et commercial sélectionnés) ---------- */
+$("prtBtn").addEventListener("click",()=>{if(TAB!=="dash"){TAB="dash";render()}setTimeout(()=>window.print(),100)});
+function loadJs(src){return new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)})}
+async function img64(u){const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
+function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs",true));
+  const ti=D.I.visites.type,mi=D.I.visites.model,typ=r=>{const x=nk(r[ti]);return x==="first"?"1re visite":x==="beback"?"Be Back":x==="walkin"?"Walk-in":/crc/.test(x)?"Lead CRC":"Autre"};
+  const cnt=(A,fn)=>{const m=new Map();A.forEach(r=>{const k=fn(r);if(k)m.set(k,(m.get(k)||0)+1)});return m};
+  const grp=key=>{const M=new Map(),put=(k,f)=>{if(!k)return;const o=M.get(k)||{k,v:0,first:0,bb:0,td:0,o:0,c:0,l:0,pf:0,b:0};f(o);M.set(k,o)},nm=(t,r)=>key==="c"?r[1]:normName(r[D.I[t].comm]);
+    V.forEach(r=>put(nm("visites",r),o=>{o.v++;const t=typ(r);if(t==="1re visite")o.first++;if(t==="Be Back")o.bb++}));TD.forEach(r=>put(nm("td",r),o=>o.td++));O.forEach(r=>put(nm("offres",r),o=>o.o++));CM.forEach(r=>put(nm("commandes",r),o=>o.c++));L.forEach(r=>put(nm("livraison",r),o=>o.l++));
+    DC.forEach(r=>put(key==="c"?r[3]:normName(r[4]),o=>/^PF-/.test(r[1])?o.pf++:o.b++));return [...M.values()].sort((a,b)=>b.v-a.v||b.c-a.c)};
+  const yr=($("fMo").value||today()).slice(0,4),months=[];for(let m=1;m<=12;m++){const k=yr+"-"+String(m).padStart(2,"0");const g=t=>K[t].rows.filter(r=>(r._d||"").startsWith(k)&&passCC(r,t)).length;months.push({k,v:g("visites"),td:g("td"),c:g("commandes"),l:g("livraison")})}
+  const cl=[...D.C.values()].filter(c=>passC(c,true)),st=cnt(cl,c=>c.statut),mot=cnt(cl.filter(c=>c.statut==="Perdu"),c=>c.suivi&&c.suivi.motif||"Non renseigné");
+  const rel=cl.filter(c=>c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut));
+  return {V,TD,O,CM,L,DC,types:cnt(V,typ),models:cnt(V,r=>String(r[mi]||"").trim()||"Non renseigné"),centres:grp("c"),comms:grp("p"),months,yr,st,mot,rel,clients:cl.length}}
+$("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),old=b.textContent;b.disabled=true;b.textContent="Création…";
+  try{if(!window.JSZip)await loadJs("lib/jszip.min.js");if(!window.PptxGenJS)await loadJs("lib/pptxgen.min.js");
+    const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
+    const X=repData(),mo=$("fMo").value,per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
+    const scope=[$("fCe").value||(D.moi.site==="*"?"Tout le réseau":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
+    const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi des visites - "+per;
+    const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
+    const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
+    P.defineSlideMaster({title:"C",background:{color:"FFFFFF"},objects:[{line:{x:0.406,y:6.821,w:12.521,h:0,line:{color:"B5B4BA",width:0.75}}},{image:{data:wmf,x:5.502,y:7.065,w:2.332,h:0.181}},{text:{text:"Confidential",options:{x:10.146,y:7.08,w:1.78,h:0.2,fontSize:10,color:RED,fontFace:F,align:"right",margin:0}}},{text:{text:"Suivi des visites · "+per+" · "+scope,options:{x:0.406,y:7.08,w:4.9,h:0.2,fontSize:8,color:MUT,fontFace:F,margin:0}}}],slideNumber:{x:12.297,y:7.08,w:0.63,h:0.2,fontSize:10,color:INK,fontFace:F,align:"right",margin:0}});
+    const title=(sl,t,sub)=>{sl.addText(t,{x:0.406,y:0.441,w:12.521,h:0.709,fontSize:28,bold:true,color:INK,fontFace:F,margin:0,valign:"bottom"});if(sub)sl.addText(sub,{x:0.406,y:1.15,w:12.521,h:0.35,fontSize:14,color:MUT,fontFace:F,margin:0})};
+    const srcN=(sl,t)=>sl.addText("Source : "+t,{x:0.406,y:6.45,w:12.5,h:0.3,fontSize:10,italic:true,color:MUT,fontFace:F,margin:0});
+    const tbl=(sl,head,rows,o)=>{const tot=o&&o.tot;sl.addTable([head.map((h,i)=>({text:h,options:{bold:true,color:"FFFFFF",fill:{color:INK},align:i?"right":"left"}}))].concat(rows.map((r,k)=>r.map((c,i)=>({text:String(c),options:{color:INK,bold:!!(tot&&k===rows.length-1)||i===0,fill:{color:k%2?"FFFFFF":GREY},align:i?"right":"left"}})))),Object.assign({x:0.6,y:1.55,w:12.15,fontSize:11,fontFace:F,border:{type:"solid",pt:0.5,color:LINE},valign:"middle",rowH:0.32,autoPage:false},o||{}))};
+    const co=o=>Object.assign({fontFace:F,catAxisLabelFontFace:F,valAxisLabelFontFace:F,dataLabelFontFace:F,catAxisLabelColor:MUT,valAxisLabelColor:MUT,catAxisLabelFontSize:11,valAxisLabelFontSize:10,valGridLine:{color:LINE,size:0.5},catGridLine:{style:"none"},showValue:true,dataLabelFontSize:10,dataLabelColor:INK,showLegend:false,chartColors:[RED],titleFontSize:13,titleColor:INK,titleFontFace:F},o);
+    const KS="fichier KPI (Visites, Test drives, Offres, Commandes, Livraison)";
+    // 1. Titre
+    let sl=P.addSlide();sl.addImage({data:wmt,x:3.979,y:2.6,w:5.394,h:0.36});
+    sl.addText("Suivi des visites et de l'activité commerciale",{x:0.5,y:3.45,w:12.33,h:0.7,fontSize:30,bold:true,color:INK,fontFace:F,align:"center"});
+    sl.addText(per+" · "+scope,{x:0.5,y:4.1,w:12.33,h:0.6,fontSize:22,color:RED,fontFace:F,align:"center"});
+    sl.addText([{text:D.moi.nom+(D.moi.titre?" · "+D.moi.titre:""),options:{breakLine:true}},{text:"Porsche Maroc · CAC · établi le "+frD(today())}],{x:0.5,y:5.4,w:12.33,h:0.8,fontSize:13,color:MUT,fontFace:F,align:"center"});
+    // 2. Synthèse
+    sl=P.addSlide({masterName:"C"});title(sl,"Synthèse",per+" · "+scope);
+    const KP=[["Visites",X.V.length,[...X.types].map(([k,v])=>k+" "+v).join(" · ")],["Test drives",X.TD.length,pct(X.TD.length,X.V.length)+" des visites"],["Offres",X.O.length,pct(X.O.length,X.V.length)+" des visites"],["Commandes",X.CM.length,"Transformation "+pct(X.CM.length,X.V.length)],
+      ["Livraisons",X.L.length,"sur la période"],["Proformas (GC)",X.DC.filter(r=>/^PF-/.test(r[1])).length,"Gestion commerciale"],["Bons de commande (GC)",X.DC.filter(r=>!/^PF-/.test(r[1])).length,"Gestion commerciale"],["Relances dues",X.rel.length,X.clients+" clients suivis"]];
+    KP.forEach((k,i)=>{const x=0.406+(i%4)*3.13,y=1.65+Math.floor(i/4)*2.4,hi=i===0||i===3;sl.addShape(P.ShapeType.roundRect,{x,y,w:2.9,h:2.2,rectRadius:0.1,fill:{color:hi?RED:GREY},line:{color:hi?RED:GREY}});const c=hi?"FFFFFF":INK;
+      sl.addText(k[0],{x:x+0.2,y:y+0.15,w:2.5,h:0.45,fontSize:13,color:c,fontFace:F,margin:0});sl.addText(String(k[1]),{x:x+0.2,y:y+0.65,w:2.5,h:0.8,fontSize:32,bold:true,color:c,fontFace:F,margin:0});sl.addText(k[2],{x:x+0.2,y:y+1.5,w:2.5,h:0.55,fontSize:10,color:hi?"F3D6D6":MUT,fontFace:F,margin:0,fit:"shrink"})});
+    srcN(sl,KS+", registre Gestion commerciale, fiches de suivi");
+    // 3. Entonnoir
+    sl=P.addSlide({masterName:"C"});title(sl,"Entonnoir commercial",per+" · "+scope);
+    const FN=[["Visites",X.V.length],["Test drives",X.TD.length],["Offres",X.O.length],["Commandes",X.CM.length],["Livraisons",X.L.length]];
+    sl.addChart(P.ChartType.bar,[{name:"Nombre",labels:FN.map(x=>x[0]),values:FN.map(x=>x[1])}],co({x:0.6,y:1.5,w:7.2,h:4.9,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin"}));
+    tbl(sl,["Étape","Nombre","% des visites"],FN.map(x=>[x[0],x[1],pct(x[1],X.V.length)]),{x:8.1,w:4.65,colW:[1.9,1.2,1.55]});srcN(sl,KS);
+    // 4. Visites par type et modèle
+    sl=P.addSlide({masterName:"C"});title(sl,"Visites par type et par modèle",per+" · "+scope);
+    const TY=[...X.types].sort((a,b)=>b[1]-a[1]),MO=[...X.models].sort((a,b)=>b[1]-a[1]).slice(0,10);
+    if(TY.length)sl.addChart(P.ChartType.doughnut,[{name:"Type",labels:TY.map(x=>x[0]),values:TY.map(x=>x[1])}],co({x:0.4,y:1.5,w:5.6,h:4.9,chartColors:[RED,"000000","8A8A90","C9CACD","5A5A60"],showLegend:true,legendPos:"b",legendFontFace:F,legendFontSize:11,showPercent:true,showValue:false,dataLabelColor:"FFFFFF",holeSize:55}));
+    if(MO.length)sl.addChart(P.ChartType.bar,[{name:"Visites",labels:MO.map(x=>x[0]),values:MO.map(x=>x[1])}],co({x:6.3,y:1.5,w:6.5,h:4.9,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Modèles demandés"}));
+    srcN(sl,"fichier KPI, onglet Visites");
+    // 5. Par centre
+    if(D.moi.site==="*"&&!$("fCe").value){sl=P.addSlide({masterName:"C"});title(sl,"Activité par centre",per);
+      const C=X.centres;tbl(sl,["Centre","Visites","1re visite","Be Back","Test drives","Offres","Commandes","Transfo.","Livraisons","Proformas GC","Bons GC"],C.map(o=>[o.k,o.v,o.first,o.bb,o.td,o.o,o.c,pct(o.c,o.v),o.l,o.pf,o.b]).concat([["Total",X.V.length,C.reduce((a,o)=>a+o.first,0),C.reduce((a,o)=>a+o.bb,0),X.TD.length,X.O.length,X.CM.length,pct(X.CM.length,X.V.length),X.L.length,C.reduce((a,o)=>a+o.pf,0),C.reduce((a,o)=>a+o.b,0)]]),{tot:true,colW:[1.7,1,1.1,1,1.15,0.9,1.15,1,1.1,1.05,0.9],y:1.6});
+      sl.addChart(P.ChartType.bar,[{name:"Visites",labels:C.map(o=>o.k),values:C.map(o=>o.v)},{name:"Commandes",labels:C.map(o=>o.k),values:C.map(o=>o.c)}],co({x:0.6,y:1.6+0.32*(C.length+2)+0.2,w:12.15,h:Math.max(1.6,4.7-0.32*(C.length+2)),barDir:"col",barGrouping:"clustered",dataLabelPosition:"outEnd",chartColors:["B5B4BA",RED],showLegend:true,legendPos:"r",legendFontFace:F,legendFontSize:11}));
+      srcN(sl,KS+", registre Gestion commerciale")}
+    // 6. Par commercial
+    if(D.moi.chef){const CC=X.comms;for(let i=0;i<Math.max(1,Math.ceil(CC.length/14));i++){sl=P.addSlide({masterName:"C"});title(sl,"Activité par commercial"+(CC.length>14?" ("+(i+1)+"/"+Math.ceil(CC.length/14)+")":""),per+" · "+scope);
+      const part=CC.slice(i*14,i*14+14);if(part.length)tbl(sl,["Commercial","Visites","1re visite","Be Back","Test drives","Offres","Commandes","Transfo.","Livraisons","Proformas GC","Bons GC"],part.map(o=>[o.k,o.v,o.first,o.bb,o.td,o.o,o.c,pct(o.c,o.v),o.l,o.pf,o.b]),{colW:[2.25,0.95,1.05,0.95,1.1,0.85,1.1,0.95,1.05,1.0,0.9]});else sl.addText("Aucune activité sur la période.",{x:0.6,y:1.6,w:12,h:0.5,fontSize:16,color:MUT,fontFace:F});srcN(sl,KS+", registre Gestion commerciale")}}
+    // 7. Évolution mensuelle
+    sl=P.addSlide({masterName:"C"});title(sl,"Évolution mensuelle "+X.yr,scope);
+    const ML=X.months.map(m=>MOIS[+m.k.slice(5)-1].slice(0,4)+".");
+    sl.addChart(P.ChartType.bar,[{name:"Visites",labels:ML,values:X.months.map(m=>m.v)}],co({x:0.6,y:1.5,w:6.0,h:4.9,barDir:"col",dataLabelPosition:"outEnd",showTitle:true,title:"Visites",catAxisLabelFontSize:9}));
+    sl.addChart(P.ChartType.line,[{name:"Test drives",labels:ML,values:X.months.map(m=>m.td)},{name:"Commandes",labels:ML,values:X.months.map(m=>m.c)},{name:"Livraisons",labels:ML,values:X.months.map(m=>m.l)}],co({x:6.75,y:1.5,w:6.0,h:4.9,lineSize:2,lineDataSymbol:"circle",lineDataSymbolSize:6,showValue:false,chartColors:["8A8A90",RED,"000000"],showLegend:true,legendPos:"b",legendFontFace:F,legendFontSize:11,showTitle:true,title:"Test drives, commandes, livraisons",catAxisLabelFontSize:9}));
+    srcN(sl,KS);
+    // 8. Suivi clients
+    sl=P.addSlide({masterName:"C"});title(sl,"Suivi des clients",per+" · "+scope);
+    const ST=["En cours","Proforma","Commande","Livré","Perdu"].map(k=>[k,X.st.get(k)||0]);
+    sl.addChart(P.ChartType.bar,[{name:"Clients",labels:ST.map(x=>x[0]),values:ST.map(x=>x[1])}],co({x:0.6,y:1.5,w:6.2,h:4.9,barDir:"col",dataLabelPosition:"outEnd",showTitle:true,title:"Clients par statut"}));
+    const MT=[...X.mot].sort((a,b)=>b[1]-a[1]);
+    if(MT.length)tbl(sl,["Motif de perte","Clients"],MT.map(x=>[x[0],x[1]]),{x:7.1,w:5.65,colW:[4.2,1.45]});else sl.addText("Aucun client perdu sur la période.",{x:7.1,y:1.6,w:5.6,h:0.5,fontSize:14,color:MUT,fontFace:F});
+    sl.addText(X.rel.length+" relance"+(X.rel.length>1?"s":"")+" à faire (aujourd'hui ou en retard) · "+X.clients+" clients suivis",{x:7.1,y:5.6,w:5.6,h:0.5,fontSize:13,bold:true,color:X.rel.length?RED:INK,fontFace:F});
+    srcN(sl,"fiches de suivi (plateforme Suivi des visites), fichier KPI, registre Gestion commerciale");
+    // 9. Livraisons détail
+    const LV=X.L.slice(0,14),LI=D.kpi.livraison.cols;if(LV.length){sl=P.addSlide({masterName:"C"});title(sl,"Détail des livraisons",per+" · "+scope+(X.L.length>14?" · 14 premières sur "+X.L.length:""));
+      const ix=n=>LI.findIndex(x=>n.test(x)),cols=[["Date",0],["Centre",1],["Client",ix(/nom du client/i)],["Modèle",ix(/^mod/i)],["Version",ix(/^version/i)],["Commercial",ix(/commercial/i)],["Financement",ix(/modalit/i)]].filter(x=>x[1]>=0);
+      sl.addTable([cols.map(c=>({text:c[0],options:{bold:true,color:"FFFFFF",fill:{color:INK}}}))].concat(LV.map((r,k)=>cols.map(c=>({text:String(c[1]===0?frD(r._d):r[c[1]]||""),options:{color:INK,fill:{color:k%2?"FFFFFF":GREY}}})))),{x:0.6,y:1.55,w:12.15,fontSize:10,fontFace:F,border:{type:"solid",pt:0.5,color:LINE},rowH:0.3,autoPage:false});srcN(sl,"fichier KPI, onglet Livraison")}
+    // 10. Fin
+    sl=P.addSlide();sl.addImage({data:col,x:0,y:0,w:13.333,h:7.5});
+    const blob=await P.write({outputType:"blob"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Suivi_visites_"+(mo||"annee_"+X.yr)+"_"+scope).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".pptx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+  catch(e){console.error(e);alert("Création du PowerPoint impossible.")}finally{b.disabled=false;b.textContent=old}});
+
+/* ---------- démarrage ---------- */
+if(initSession())boot();else showLogin("");
+</script>
+</body>
+</html>
