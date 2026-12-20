@@ -522,7 +522,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
   try{if(!window.JSZip)await loadJs("lib/jszip.min.js");if(!window.PptxGenJS)await loadJs("lib/pptxgen.min.js");
     const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
     const X=repData(),mo=moV(),per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
-    const actifs=new Set(["visites","commandes","livraison"].flatMap(k=>D.kpi[k].rows.map(r=>r[1]))),scope="Réseau hors Casablanca ("+D.centres.filter(c=>c!=="Casablanca"&&actifs.has(c)).join(", ")+")";
+    const actifs=new Set(["visites","commandes","livraison"].flatMap(k=>D.kpi[k].rows.map(r=>r[1]))),scope="Réseau ("+D.centres.filter(c=>c!=="Casablanca"&&actifs.has(c)).join(", ")+")";
     const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom==="Responsable réseau"?"Ahmed EL KOUHEN":D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi de l'activité commerciale mensuelle - "+per;
     const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
     const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
@@ -554,13 +554,13 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
       const yC=1.6+0.36*(rows.length+2+extra.length)+0.3;
       sl.addChart(P.ChartType.bar,[{name:"Visites",labels:C.map(o=>o.k),values:C.map(o=>o.v)},{name:"Test drives",labels:C.map(o=>o.k),values:C.map(o=>o.td)},{name:"Commandes",labels:C.map(o=>o.k),values:C.map(o=>o.c)},{name:"Livraisons",labels:C.map(o=>o.k),values:C.map(o=>o.l)}],
         co({x:0.6,y:yC,w:12.15,h:Math.max(1.8,6.35-yC),barDir:"col",barGrouping:"clustered",dataLabelPosition:"outEnd",chartColors:["C9CACD","8A8A90",RED,"000000"],showLegend:true,legendPos:"r",legendFontFace:F,legendFontSize:11,dataLabelFontSize:9}));
-      srcN(sl,KS+(exCasa()?" · Casablanca exclu":""))}
+      srcN(sl,KS)}
     // 2c. Part CAC Finance par mois
     {const M=X.months.filter(m=>m.l||m.k<=today().slice(0,7));sl=P.addSlide({masterName:"C"});title(sl,"Taux de dossiers financés par CAC Finance, mois par mois",X.yr+" · "+scope+" · part des livraisons financées (hors comptant)");
       const ML=M.map(m=>MOIS[+m.k.slice(5)-1].slice(0,4)+".");
       sl.addChart(P.ChartType.bar,[{name:"Part CAC Finance (%)",labels:ML,values:M.map(m=>m.f?Math.round(m.cac*1000/m.f)/10:0)}],co({x:0.6,y:1.6,w:7.0,h:4.75,barDir:"col",dataLabelPosition:"outEnd",dataLabelFormatCode:"0.0",showTitle:true,title:"Part CAC Finance (%)",valAxisMaxVal:100,catAxisLabelFontSize:10,chartColors:M.map(m=>m.k===mo?RED:"8A8A90")}));
       tbl(sl,["Mois","Livraisons","Financées","CAC Finance","Part CAC"],M.map(m=>[MOIS[+m.k.slice(5)-1],m.l,m.f,m.cac,pc(m.cac,m.f)]).concat([["Cumul "+X.yr,M.reduce((a,m)=>a+m.l,0),M.reduce((a,m)=>a+m.f,0),M.reduce((a,m)=>a+m.cac,0),pc(M.reduce((a,m)=>a+m.cac,0),M.reduce((a,m)=>a+m.f,0))]]),{x:7.9,y:1.6,w:4.85,colW:[1.25,0.95,0.9,0.95,0.8],tot:true,fontSize:10,rowH:Math.min(0.32,4.7/(M.length+2))});
-      srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit)"+(exCasa()?" · Casablanca exclu":""))}
+      srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit)")}
     // 3. Entonnoir
     sl=P.addSlide({masterName:"C"});title(sl,"Entonnoir commercial",per+" · "+scope);
     const FN=[["Visites",X.V.length],["Test drives",X.TD.length],["Offres",X.O.length],["Commandes",X.CM.length],["Livraisons",X.L.length]];
