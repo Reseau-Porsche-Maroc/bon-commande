@@ -530,6 +530,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     const title=(sl,t,sub)=>{sl.addText(t,{x:0.406,y:0.441,w:12.521,h:0.709,fontSize:28,bold:true,color:INK,fontFace:F,margin:0,valign:"bottom"});if(sub)sl.addText(sub,{x:0.406,y:1.15,w:12.521,h:0.35,fontSize:14,color:MUT,fontFace:F,margin:0})};
     const srcN=(sl,t)=>sl.addText("Source : "+t,{x:0.406,y:6.45,w:12.5,h:0.3,fontSize:10,italic:true,color:MUT,fontFace:F,margin:0});
     const tbl=(sl,head,rows,o)=>{const tot=o&&o.tot;sl.addTable([head.map((h,i)=>({text:h,options:{bold:true,color:"FFFFFF",fill:{color:INK},align:i?"right":"left"}}))].concat(rows.map((r,k)=>r.map((c,i)=>({text:String(c),options:{color:INK,bold:!!(tot&&k===rows.length-1)||i===0,fill:{color:k%2?"FFFFFF":GREY},align:i?"right":"left"}})))),Object.assign({x:0.6,y:1.55,w:12.15,fontSize:11,fontFace:F,border:{type:"solid",pt:0.5,color:LINE},valign:"middle",rowH:0.32,autoPage:false},o||{}))};
+    const mu=v=>Math.max(0,...v)<=6?{valAxisMajorUnit:1,valAxisLabelFormatCode:"0"}:{valAxisLabelFormatCode:"0"};   // axe en nombres entiers
     const co=o=>Object.assign({fontFace:F,catAxisLabelFontFace:F,valAxisLabelFontFace:F,dataLabelFontFace:F,catAxisLabelColor:MUT,valAxisLabelColor:MUT,catAxisLabelFontSize:11,valAxisLabelFontSize:10,valGridLine:{color:LINE,size:0.5},catGridLine:{style:"none"},showValue:true,dataLabelFontSize:10,dataLabelColor:INK,showLegend:false,chartColors:[RED],titleFontSize:13,titleColor:INK,titleFontFace:F},o);
     const KS="fichier KPI (Visites, Test drives, Offres, Commandes, Livraison)";
     // 1. Titre
@@ -588,7 +589,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     // 8. Suivi clients
     sl=P.addSlide({masterName:"C"});title(sl,"Suivi des clients",per+" · "+scope);
     const ST=["En cours","Proforma","Commande","Livré","Perdu"].map(k=>[k,X.st.get(k)||0]);
-    sl.addChart(P.ChartType.bar,[{name:"Clients",labels:ST.map(x=>x[0]),values:ST.map(x=>x[1])}],co({x:0.6,y:1.5,w:6.2,h:4.9,barDir:"col",dataLabelPosition:"outEnd",showTitle:true,title:"Clients par statut"}));
+    sl.addChart(P.ChartType.bar,[{name:"Clients",labels:ST.map(x=>x[0]),values:ST.map(x=>x[1])}],co({...mu(ST.map(x=>x[1])),x:0.6,y:1.5,w:6.2,h:4.9,barDir:"col",dataLabelPosition:"outEnd",showTitle:true,title:"Clients par statut"}));
     const MT=[...X.mot].sort((a,b)=>b[1]-a[1]);
     if(MT.length)tbl(sl,["Motif de perte","Clients"],MT.map(x=>[x[0],x[1]]),{x:7.1,w:5.65,colW:[4.2,1.45]});else sl.addText("Aucun client perdu sur la période.",{x:7.1,y:1.6,w:5.6,h:0.5,fontSize:14,color:MUT,fontFace:F});
     sl.addText(X.rel.length+" relance"+(X.rel.length>1?"s":"")+" à faire (aujourd'hui ou en retard) · "+X.clients+" clients suivis",{x:7.1,y:5.6,w:5.6,h:0.5,fontSize:13,bold:true,color:X.rel.length?RED:INK,fontFace:F});
@@ -602,7 +603,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
       const KF=[["Livraisons",String(X.L.length),"sur la période"],["Financées",String(FS.F.length),pct(FS.F.length,X.L.length)+" des livraisons"],["Part CAC Finance",pc(FS.cac,FS.F.length),FS.cac+" dossiers sur "+FS.F.length],["Autres organismes",pc(FS.autres,FS.F.length),FS.autres+" dossiers"+(FS.sans?" · "+FS.sans+" non renseignés":"")]];
       KF.forEach((k,i)=>{const x=0.406+i*3.13,hi=i===2;sl.addShape(P.ShapeType.roundRect,{x,y:1.6,w:2.9,h:1.45,rectRadius:0.1,fill:{color:hi?RED:GREY},line:{color:hi?RED:GREY}});const c=hi?"FFFFFF":INK;
         sl.addText(k[0],{x:x+0.2,y:1.7,w:2.5,h:0.35,fontSize:12,color:c,fontFace:F,margin:0});sl.addText(k[1],{x:x+0.2,y:2.05,w:2.5,h:0.55,fontSize:26,bold:true,color:c,fontFace:F,margin:0});sl.addText(k[2],{x:x+0.2,y:2.6,w:2.5,h:0.35,fontSize:10,color:hi?"F3D6D6":MUT,fontFace:F,margin:0})});
-      const OR=FS.orgs.slice(0,8);sl.addChart(P.ChartType.bar,[{name:"Dossiers",labels:OR.map(o=>o[0]),values:OR.map(o=>o[1])}],co({x:0.4,y:3.25,w:5.9,h:3.15,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Organismes (livraisons financées)",chartColors:OR.map(o=>o[0]==="CAC Finance"?RED:"8A8A90"),catAxisLabelFontSize:10}));
+      const OR=FS.orgs.slice(0,8);sl.addChart(P.ChartType.bar,[{name:"Dossiers",labels:OR.map(o=>o[0]),values:OR.map(o=>o[1])}],co({...mu(OR.map(o=>o[1])),x:0.4,y:3.25,w:5.9,h:3.15,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Organismes (livraisons financées)",chartColors:OR.map(o=>o[0]==="CAC Finance"?RED:"8A8A90"),catAxisLabelFontSize:10}));
       tbl(sl,["Centre","Livraisons","Financées","CAC Finance","Part CAC"],FS.centres.map(c=>{const o=FS.byCentre(c);return [c,o.n,o.f,o.cac,pc(o.cac,o.f)]}).concat([["Total",X.L.length,FS.F.length,FS.cac,pc(FS.cac,FS.F.length)]]),{x:6.6,y:3.3,w:6.15,colW:[1.65,1.1,1.1,1.2,1.1],tot:true});
       srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit ; hors comptant)")}
     // 10. Fin
