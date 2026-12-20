@@ -135,7 +135,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
     <div id="fCeL" class="msel"><span class="mlab">Centres</span><button type="button" id="fCeB">Tous les centres</button><div id="fCeP" class="mpan" hidden></div></div>
     <label id="fCoL">Commercial<select id="fCo"></select></label>
     <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
-    <button class="btn red" id="newVis" type="button" hidden>+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Tout le réseau : Casablanca exclu. Choisissez un centre pour un rapport de ce centre.">Suivi de l'activité commerciale (PowerPoint)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
+    <button class="btn red" id="newVis" type="button" hidden>+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Rapport du mois choisi : Agadir, Marrakech et Tanger (Casablanca exclu).">Suivi de l'activité commerciale (PowerPoint)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
   </div>
   <div id="view"></div>
   <p class="note" id="foot"></p>
@@ -189,7 +189,7 @@ $("refresh").addEventListener("click",()=>load(true));
 const addD=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const lundi=iso=>{const d=new Date(iso+"T12:00:00Z"),w=(d.getUTCDay()+6)%7;return addD(iso,-w)};
 const isoWeek=iso=>{const d=new Date(addD(lundi(iso),3)+"T12:00:00Z"),y=new Date(Date.UTC(d.getUTCFullYear(),0,4));return 1+Math.round(((d-y)/86400000-3+((y.getUTCDay()+6)%7))/7)};
-function periodOK(d){const w=$("fWk").value,mo=$("fMo").value;if(w)return !!d&&d>=w&&d<=addD(w,6);return !mo||String(d||"").startsWith(mo)}
+function periodOK(d){const w=REP?"":$("fWk").value,mo=moV();if(w)return !!d&&d>=w&&d<=addD(w,6);return !mo||String(d||"").startsWith(mo)}
 const dmy=s=>{const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):(String(s||"").match(/^\d{4}-\d{2}-\d{2}/)||[""])[0]};
 const frD=iso=>iso?iso.slice(8,10)+"/"+iso.slice(5,7)+"/"+iso.slice(0,4):"";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -246,12 +246,12 @@ const ORGS=[[/^cac/,"CAC Finance"],[/^ma?g+h?re?b+bail|^maghrebbail|^magrebail/,
 const orgN=v=>{const x=nk(v);if(!x||/^(non|na|nc|comptant|aucun|virement|cheque|0+|-+)$/.test(x))return"";for(const [re,l] of ORGS)if(re.test(x))return l;return String(v).trim().replace(/\s+/g," ").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
 const fv=(t,i,v)=>{const c=D.kpi[t].cols[i]||"";return /^organisme/i.test(c)?(orgN(v)||"Aucun / comptant"):String(v||"").trim()||"Non renseigné"};
 function passTF(r,t){const f=TF[t];if(!f)return true;for(const i in f){if(f[i]&&fv(t,+i,r[+i])!==f[i])return false}return true}
-function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
+function pass(r,t,dateOnly){if(!REP&&t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=moV(),ce=CEV(),co=coV(),q=REP?"":nk($("fQ").value);
   if(!periodOK(r._d))return false;
   const centre=t==="docs"?r[3]:r[1];if(ce.length&&!ce.includes(centre))return false;
   if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
   if(q&&!dateOnly&&!nk(r.join(" ")).includes(q))return false;return true}
-function passCC(r,t){const ce=CEV(),co=$("fCo").value;if(ce.length&&!ce.includes(r[1]))return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
+function passCC(r,t){const ce=CEV(),co=coV();if(ce.length&&!ce.includes(r[1]))return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
 /* cache local (IndexedDB) : affichage immédiat des dernières données, mise à jour en arrière-plan */
 const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,ko)=>{try{const r=indexedDB.open("vis",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))},
   async op(m,...a){try{const db=await this.open();return await new Promise((ok,ko)=>{const x=db.transaction("kv",m==="get"?"readonly":"readwrite").objectStore("kv")[m](...a);x.onsuccess=()=>ok(x.result);x.onerror=()=>ko(x.error)})}catch(_){return null}},
@@ -273,7 +273,9 @@ async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.re
 ["fMo","fCo","fWk"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="fMo")$("fWk").value="";PAGE={};render()}));
 /* Sélection de plusieurs centres */
 let CES=store.get("vis.ce")||[];
-const CEV=()=>CES.slice();
+const CEV=()=>REP?[]:CES.slice();
+/* mode rapport PowerPoint : tout le réseau hors Casablanca, mois choisi (ou mois de la semaine choisie), sans filtre centre/commercial/recherche */
+let REP=false,REPMO="";const moV=()=>REP?REPMO:$("fMo").value,coV=()=>REP?"":$("fCo").value;
 function ceUI(){const C=D?D.centres:[];const hc=C.filter(c=>c!=="Casablanca");$("fCeB").textContent=!CES.length?"Tous les centres":CES.length===hc.length&&hc.every(c=>CES.includes(c))?"Hors Casablanca":CES.join(", ");
   $("fCeP").innerHTML=C.map(c=>`<label><input type="checkbox" value="${esc(c)}"${CES.includes(c)?" checked":""}> ${esc(c)}</label>`).join("")+`<div class="mact"><button type="button" data-ce="all">Tous</button><button type="button" data-ce="hc">Hors Casablanca</button><button type="button" data-ce="ok">OK</button></div>`}
 function ceSet(L){CES=L;store.set("vis.ce",CES);ceUI();fillComm();PAGE={};render()}
@@ -316,8 +318,8 @@ function dash(){
   if(rel.length)h+=`<div class="card"><div class="hd"><h2>Relances à faire</h2><span class="src sv">Suivi des visites</span></div>${clientTable(rel.sort((a,b)=>a.suivi.relance.localeCompare(b.suivi.relance)).slice(0,30))}</div>`;
   return h}
 const NN=new Map();function normName(n){n=String(n||"").trim();if(!n)return"";const k=nk(n);if(NN.has(k))return NN.get(k);for(const [kk,v] of NN)if(sameN(kk,k)){NN.set(k,v);return v}NN.set(k,n);return n}
-function passC(c,noQ){const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
-  if(ce.length&&!ce.includes(c.centre))return false;if(co&&!sameN(c.comm,co))return false;if((mo||$("fWk").value)&&!c.ev.some(e=>periodOK(e.d))&&!(c.suivi&&c.suivi.relance&&periodOK(c.suivi.relance)))return false;
+function passC(c,noQ){const mo=moV(),ce=CEV(),co=coV(),q=REP?"":nk($("fQ").value);
+  if(ce.length&&!ce.includes(c.centre))return false;if(co&&!sameN(c.comm,co))return false;if((mo||(!REP&&$("fWk").value))&&!c.ev.some(e=>periodOK(e.d))&&!(c.suivi&&c.suivi.relance&&periodOK(c.suivi.relance)))return false;
   if(q&&!noQ&&!nk([c.nom,c.tel,c.bp,c.comm,c.centre,c.suivi&&c.suivi.interet].join(" ")).includes(q))return false;return true}
 let CF=store.get("vis.cf")||"tous";
 function clients(){const L=[...D.C.values()].filter(c=>passC(c)).filter(c=>CF==="tous"||(CF==="relance"?c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut):c.statut===CF));
@@ -472,7 +474,7 @@ async function xlsxVisites(btn){const old=btn.textContent;btn.disabled=true;btn.
     bloc("Centre",2);bloc("Commercial",3);
     const blob=await buildXlsx([{name:"Visites",rows,o:{widths:[12,7,12,19,24,14,13,14,11,22,17,32,13,40],freeze:1,filter:true,headH:28,styles:(ri,ci)=>ri===0?(ci===13?3:1):ci===13?2:(ci===11||ci===4?4:0)}},
       {name:"Synthèse",rows:sh,o:{widths:[24,9,10,9,9,9,8,10,8,10,8],styles:(ri,ci)=>ri===0?6:ri===1?7:marks[ri]==="h"?1:marks[ri]==="t"?5:0}}]);
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Visites_"+per+(CEV().length?"_"+CEV().join("_"):"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+    saveFile(blob,("Visites_"+per+(CEV().length?"_"+CEV().join("_"):"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".xlsx")}
   catch(e){console.error(e);alert("Création du fichier Excel impossible.")}finally{btn.disabled=false;btn.textContent=old}}
 
 /* ---------- export CSV ---------- */
@@ -483,14 +485,26 @@ function csv(t){let head,rows;
   else{head=D.kpi[t].cols;rows=D.kpi[t].rows.filter(r=>pass(r,t)).map(r=>head.map((_,i)=>r[i]))}
   const q=x=>{x=String(x??"");return /[";\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   const txt="\ufeff"+[head,...rows].map(r=>r.map(q).join(";")).join("\r\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"}));a.download="Suivi_visites_"+t+"_"+($("fMo").value||"annee")+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+  saveFile(new Blob([txt],{type:"text/csv;charset=utf-8"}),"Suivi_visites_"+t+"_"+($("fMo").value||"annee")+".csv")}
 
 
 /* ---------- Rapport PowerPoint (période, centre et commercial sélectionnés) ---------- */
 $("prtBtn").addEventListener("click",()=>{if(TAB!=="dash"){TAB="dash";render()}setTimeout(()=>window.print(),100)});
+/* enregistrement d'un fichier : feuille de partage sur téléphone/tablette (Enregistrer, PowerPoint, e-mail…), téléchargement sur ordinateur */
+const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function toast(m){let x=document.getElementById("toast");if(!x){x=document.createElement("div");x.id="toast";x.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:6px;font-size:14px;z-index:90;max-width:90vw;text-align:center";document.body.appendChild(x)}x.textContent=m;x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,6000)}
+async function saveFile(blob,name){
+  const types={pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",csv:"text/csv"},ext=name.split(".").pop();
+  if((ext==="pptx"||ext==="xlsx")&&window.JSZip){try{const z=await JSZip.loadAsync(blob),n=new JSZip();   // fichier Office propre : sans dossiers vides dans le zip, type MIME exact
+    for(const f of Object.values(z.files))if(!f.dir)n.file(f.name,await f.async("uint8array"),{createFolders:false});
+    blob=await n.generateAsync({type:"blob",mimeType:types[ext],compression:"DEFLATE"})}catch(e){console.error(e)}}
+  if(MOBILE&&navigator.canShare){try{const f=new File([blob],name,{type:types[ext]||blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==="AbortError")return}}
+  blob=new Blob([blob],{type:types[ext]||blob.type});   // type MIME exact : sinon le téléphone voit un .zip
+  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+  toast("Fichier créé : "+name+(MOBILE?" (dans Téléchargements)":""))}
 function loadJs(src){return new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)})}
 async function img64(u){const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-const exCasa=()=>!CEV().length&&D.moi.site==="*";   // rapport réseau : hors Casablanca (sauf si un centre est choisi)
+const exCasa=()=>REP||(!CEV().length&&D.moi.site==="*");   // rapport réseau : hors Casablanca (sauf si un centre est choisi)
 const horsCasa=(r,t)=>!(exCasa()&&String(t==="docs"?r[3]:r[1]).trim()==="Casablanca");
 function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)&&horsCasa(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs",true)&&horsCasa(r,"docs"));
   const ti=D.I.visites.type,mi=D.I.visites.model,typ=r=>{const x=nk(r[ti]);return x==="first"?"1re visite":x==="beback"?"Be Back":x==="walkin"?"Walk-in":/crc/.test(x)?"Lead CRC":"Autre"};
@@ -498,17 +512,17 @@ function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)&&horsCa
   const grp=key=>{const M=new Map(),put=(k,f)=>{if(!k)return;const o=M.get(k)||{k,v:0,first:0,bb:0,td:0,o:0,c:0,l:0,pf:0,b:0};f(o);M.set(k,o)},nm=(t,r)=>key==="c"?r[1]:normName(r[D.I[t].comm]);
     V.forEach(r=>put(nm("visites",r),o=>{o.v++;const t=typ(r);if(t==="1re visite")o.first++;if(t==="Be Back")o.bb++}));TD.forEach(r=>put(nm("td",r),o=>o.td++));O.forEach(r=>put(nm("offres",r),o=>o.o++));CM.forEach(r=>put(nm("commandes",r),o=>o.c++));L.forEach(r=>put(nm("livraison",r),o=>o.l++));
     DC.forEach(r=>put(key==="c"?r[3]:normName(r[4]),o=>/^PF-/.test(r[1])?o.pf++:o.b++));return [...M.values()].sort((a,b)=>b.v-a.v||b.c-a.c)};
-  const yr=($("fMo").value||today()).slice(0,4),months=[];for(let m=1;m<=12;m++){const k=yr+"-"+String(m).padStart(2,"0");const rows=t=>K[t].rows.filter(r=>(r._d||"").startsWith(k)&&passCC(r,t)&&horsCasa(r,t)),g=t=>rows(t).length,FM=finStats(rows("livraison"));months.push({k,v:g("visites"),td:g("td"),c:g("commandes"),l:g("livraison"),f:FM.F.length,cac:FM.cac})}
+  const yr=(moV()||today()).slice(0,4),months=[];for(let m=1;m<=12;m++){const k=yr+"-"+String(m).padStart(2,"0");const rows=t=>K[t].rows.filter(r=>(r._d||"").startsWith(k)&&passCC(r,t)&&horsCasa(r,t)),g=t=>rows(t).length,FM=finStats(rows("livraison"));months.push({k,v:g("visites"),td:g("td"),c:g("commandes"),l:g("livraison"),f:FM.F.length,cac:FM.cac})}
   const cl=[...D.C.values()].filter(c=>passC(c,true)&&!(exCasa()&&c.centre==="Casablanca")),st=cnt(cl,c=>c.statut),mot=cnt(cl.filter(c=>c.statut==="Perdu"),c=>c.suivi&&c.suivi.motif||"Non renseigné");
   const rel=cl.filter(c=>c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut));
-  const mo=$("fMo").value;let prev=null;if(mo){const d=new Date(+mo.slice(0,4),+mo.slice(5)-2,1),pk=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const pr=t=>K[t].rows.filter(r=>(r._d||"").startsWith(pk)&&passCC(r,t)&&horsCasa(r,t));
+  const mo=moV();let prev=null;if(mo){const d=new Date(+mo.slice(0,4),+mo.slice(5)-2,1),pk=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const pr=t=>K[t].rows.filter(r=>(r._d||"").startsWith(pk)&&passCC(r,t)&&horsCasa(r,t));
     const by=(t,c)=>pr(t).filter(r=>r[1]===c).length,FP=finStats(pr("livraison"));prev={k:pk,lbl:MOIS[+pk.slice(5)-1]+" "+pk.slice(0,4),v:pr("visites").length,td:pr("td").length,c:pr("commandes").length,l:pr("livraison").length,f:FP.F.length,cac:FP.cac,by}}
   return {prev,V,TD,O,CM,L,DC,types:cnt(V,typ),models:cnt(V,r=>String(r[mi]||"").trim()||"Non renseigné"),centres:grp("c"),comms:grp("p"),months,yr,st,mot,rel,clients:cl.length}}
-$("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),old=b.textContent;b.disabled=true;b.textContent="Création…";
+$("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),old=b.textContent;b.disabled=true;b.textContent="Création…";REP=true;REPMO=$("fMo").value||($("fWk").value||"").slice(0,7);
   try{if(!window.JSZip)await loadJs("lib/jszip.min.js");if(!window.PptxGenJS)await loadJs("lib/pptxgen.min.js");
     const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
-    const X=repData(),mo=$("fMo").value,per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
-    const scope=[CEV().join(", ")||(D.moi.site==="*"?"Réseau hors Casablanca":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
+    const X=repData(),mo=moV(),per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
+    const actifs=new Set(["visites","commandes","livraison"].flatMap(k=>D.kpi[k].rows.map(r=>r[1]))),scope="Réseau hors Casablanca ("+D.centres.filter(c=>c!=="Casablanca"&&actifs.has(c)).join(", ")+")";
     const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom==="Responsable réseau"?"Ahmed EL KOUHEN":D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi de l'activité commerciale mensuelle - "+per;
     const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
     const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
@@ -593,8 +607,8 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
       srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit ; hors comptant)")}
     // 10. Fin
     sl=P.addSlide();sl.addImage({data:col,x:0,y:0,w:13.333,h:7.5});
-    const blob=await P.write({outputType:"blob"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Suivi_activite_commerciale_mensuelle_"+(mo||"annee_"+X.yr)+(CEV().length?"_"+CEV().join("_"):"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".pptx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-  catch(e){console.error(e);alert("Création du PowerPoint impossible.")}finally{b.disabled=false;b.textContent=old}});
+    const blob=await P.write({outputType:"blob"});saveFile(blob,"Suivi_activite_commerciale_mensuelle_"+(mo||"annee_"+X.yr)+".pptx")}
+  catch(e){console.error(e);alert("Création du PowerPoint impossible : "+(e&&e.message||e))}finally{REP=false;b.disabled=false;b.textContent=old}});
 
 /* ---------- installation sur ordinateur et téléphone ---------- */
 let instEvt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;$("install").hidden=false});
