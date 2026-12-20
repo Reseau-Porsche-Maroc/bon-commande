@@ -221,7 +221,7 @@ function prep(){
     if(c.suivi&&c.suivi.statut==="Perdu")c.statut="Perdu";c.ev.sort((a,b)=>String(b.d).localeCompare(String(a.d)))}
   D.C=C;
   // listes de filtres
-  const mos=new Set();for(const t in I)for(const r of K[t].rows)if(r._d)mos.add(r._d.slice(0,7));
+  const mos=new Set();for(const t in I)for(const r of K[t].rows)if(r._d&&r._d.slice(0,7)<=today().slice(0,7))mos.add(r._d.slice(0,7));
   const cur=$("fMo").value;$("fMo").innerHTML=`<option value="">Toute l'année</option>`+[...mos].sort().reverse().map(m=>`<option value="${m}">${MOIS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");
   $("fMo").value=cur&&mos.has(cur)?cur:(mos.has(today().slice(0,7))?today().slice(0,7):"");
   const wks=new Set();for(const r of K.visites.rows)if(r._d&&r._d<=today())wks.add(lundi(r._d));const cw=$("fWk").value;
