@@ -36,6 +36,12 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 60px}
 .bar label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
 .bar select,.bar input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;min-width:150px}
 .bar .grow{flex:1;min-width:200px}
+.msel{position:relative;display:flex;flex-direction:column;gap:3px}.msel .mlab{font-size:12px;color:var(--mut)}
+#fCeB{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 30px 6px 10px;background:#fff;min-width:190px;text-align:left;position:relative}
+#fCeB::after{content:"▾";position:absolute;right:10px;top:8px;color:var(--mut)}
+.mpan{position:absolute;top:100%;left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;min-width:220px;margin-top:4px}
+.bar .mpan label{display:flex;flex-direction:row;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px;color:var(--ink);cursor:pointer}.mpan label:hover{background:#f4f4f5}
+.bar .mpan input{width:16px;height:16px;min-height:0;min-width:0;padding:0;flex:none}.mpan .mact{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.mpan .mact button{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px}
 .btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;min-height:38px}
 .btn.l{background:#fff;color:var(--ink);border-color:var(--line)}
 .btn.red{background:var(--red);border-color:var(--red)}
@@ -125,7 +131,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
 <main>
   <div class="bar">
     <label>Période<select id="fMo"></select></label>
-    <label id="fCeL">Centre<select id="fCe"></select></label>
+    <div id="fCeL" class="msel"><span class="mlab">Centres</span><button type="button" id="fCeB">Tous les centres</button><div id="fCeP" class="mpan" hidden></div></div>
     <label id="fCoL">Commercial<select id="fCo"></select></label>
     <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
     <button class="btn red" id="newVis" type="button" hidden>+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Tout le réseau : Casablanca exclu. Choisissez un centre pour un rapport de ce centre.">Rapport PowerPoint (hors Casablanca)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
@@ -213,9 +219,9 @@ function prep(){
   const mos=new Set();for(const t in I)for(const r of K[t].rows)if(r._d)mos.add(r._d.slice(0,7));
   const cur=$("fMo").value;$("fMo").innerHTML=`<option value="">Toute l'année</option>`+[...mos].sort().reverse().map(m=>`<option value="${m}">${MOIS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");
   $("fMo").value=cur&&mos.has(cur)?cur:(mos.has(today().slice(0,7))?today().slice(0,7):"");
-  const all=D.moi.site==="*";$("fCeL").hidden=!all;$("fCe").innerHTML=`<option value="">Tous les centres</option>`+D.centres.map(c=>`<option>${esc(c)}</option>`).join("");
+  const all=D.moi.site==="*";$("fCeL").hidden=!all;CES=CES.filter(c=>D.centres.includes(c));ceUI();
   $("fCoL").hidden=!D.moi.chef;fillComm()}
-function fillComm(){const ce=$("fCe").value,N=new Map();for(const t in D.I)for(const r of D.kpi[t].rows)if(!ce||r[1]===ce){const n=String(r[D.I[t].comm]||"").trim();if(n)N.set(nk(n),n)}
+function fillComm(){const ce=CEV(),N=new Map();for(const t in D.I)for(const r of D.kpi[t].rows)if(!ce.length||ce.includes(r[1])){const n=String(r[D.I[t].comm]||"").trim();if(n)N.set(nk(n),n)}
   const cur=$("fCo").value;$("fCo").innerHTML=`<option value="">Tous les commerciaux</option>`+[...N.values()].sort((a,b)=>a.localeCompare(b)).map(n=>`<option>${esc(n)}</option>`).join("");$("fCo").value=[...N.values()].includes(cur)?cur:""}
 const docLabel=no=>/^PF-/.test(no)?"Proforma":/^BA-/.test(no)?"Bon de commande Achat":"Bon de commande";
 /* Dédoublonnage : un client = toutes les lignes qui partagent un N° de BP, un téléphone, ou le même nom dans le même centre (ordre des mots indifférent). */
@@ -233,12 +239,12 @@ const ORGS=[[/^cac/,"CAC Finance"],[/^ma?g+h?re?b+bail|^maghrebbail|^magrebail/,
 const orgN=v=>{const x=nk(v);if(!x||/^(non|na|nc|comptant|aucun|virement|cheque|0+|-+)$/.test(x))return"";for(const [re,l] of ORGS)if(re.test(x))return l;return String(v).trim().replace(/\s+/g," ").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
 const fv=(t,i,v)=>{const c=D.kpi[t].cols[i]||"";return /^organisme/i.test(c)?(orgN(v)||"Aucun / comptant"):String(v||"").trim()||"Non renseigné"};
 function passTF(r,t){const f=TF[t];if(!f)return true;for(const i in f){if(f[i]&&fv(t,+i,r[+i])!==f[i])return false}return true}
-function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
+function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
   if(mo&&!(r._d||"").startsWith(mo))return false;
-  const centre=t==="docs"?r[3]:r[1];if(ce&&centre!==ce)return false;
+  const centre=t==="docs"?r[3]:r[1];if(ce.length&&!ce.includes(centre))return false;
   if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
   if(q&&!dateOnly&&!nk(r.join(" ")).includes(q))return false;return true}
-function passCC(r,t){const ce=$("fCe").value,co=$("fCo").value;if(ce&&r[1]!==ce)return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
+function passCC(r,t){const ce=CEV(),co=$("fCo").value;if(ce.length&&!ce.includes(r[1]))return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
 async function load(){$("load").classList.remove("hidden");
   try{const r=await api({a:"reseau"});
     if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){store.set("vis.sess",null);showLogin(ERR[r.error])}else alert(ERR[r&&r.error]||"Lecture impossible.");return}
@@ -249,7 +255,17 @@ async function load(){$("load").classList.remove("hidden");
 async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden");await load()}
 
 /* ---------- rendu ---------- */
-["fMo","fCe","fCo"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="fCe")fillComm();PAGE={};render()}));
+["fMo","fCo"].forEach(id=>$(id).addEventListener("change",()=>{PAGE={};render()}));
+/* Sélection de plusieurs centres */
+let CES=store.get("vis.ce")||[];
+const CEV=()=>CES.slice();
+function ceUI(){const C=D?D.centres:[];const hc=C.filter(c=>c!=="Casablanca");$("fCeB").textContent=!CES.length?"Tous les centres":CES.length===hc.length&&hc.every(c=>CES.includes(c))?"Hors Casablanca":CES.join(", ");
+  $("fCeP").innerHTML=C.map(c=>`<label><input type="checkbox" value="${esc(c)}"${CES.includes(c)?" checked":""}> ${esc(c)}</label>`).join("")+`<div class="mact"><button type="button" data-ce="all">Tous</button><button type="button" data-ce="hc">Hors Casablanca</button><button type="button" data-ce="ok">OK</button></div>`}
+function ceSet(L){CES=L;store.set("vis.ce",CES);ceUI();fillComm();PAGE={};render()}
+$("fCeB").addEventListener("click",e=>{e.stopPropagation();$("fCeP").hidden=!$("fCeP").hidden});
+$("fCeP").addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-ce]");if(!b)return;if(b.dataset.ce==="all")ceSet([]);else if(b.dataset.ce==="hc")ceSet(D.centres.filter(c=>c!=="Casablanca"));$("fCeP").hidden=b.dataset.ce!=="ok"?$("fCeP").hidden:true;if(b.dataset.ce==="ok")$("fCeP").hidden=true});
+$("fCeP").addEventListener("change",()=>{const L=[...$("fCeP").querySelectorAll("input:checked")].map(i=>i.value);ceSet(L.length===D.centres.length?[]:L);$("fCeP").hidden=false});
+document.addEventListener("click",()=>{$("fCeP").hidden=true});
 let qT=null;$("fQ").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{PAGE={};render()},250)});
 function tabs(){const n=t=>t==="dash"?"":t==="clients"?[...D.C.values()].filter(c=>passC(c)).length:t==="docs"?D.docs.filter(r=>pass(r,"docs")).length:D.kpi[t].rows.filter(r=>pass(r,t)).length;
   $("tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="${TAB===k}">${l}${k==="dash"?"":`<span class="n">${n(k)}</span>`}</button>`).join("")}
@@ -257,7 +273,7 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!
 function render(){if(!D)return;tabs();const v=$("view");
   if(TAB==="dash")v.innerHTML=dash();else if(TAB==="clients")v.innerHTML=clients();else if(TAB==="docs")v.innerHTML=docsV();else v.innerHTML=table(TAB)}
 const typeCls=t=>{const x=nk(t);return x==="first"?"t-first":x==="beback"?"t-beback":x==="walkin"?"t-walk":/crc/.test(x)?"t-crc":""};
-function rapTodo(){const ce=$("fCe").value;return (D.rappels||[]).filter(x=>!x.fait&&(!ce||x.centre===ce)).length}
+function rapTodo(){const ce=CEV();return (D.rappels||[]).filter(x=>!x.fait&&(!ce.length||ce.includes(x.centre))).length}
 function dash(){
   const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs"));
   const ti=D.I.visites.type,byT={};V.forEach(r=>{const t=String(r[ti]||"Autre").trim()||"Autre";byT[t]=(byT[t]||0)+1});
@@ -280,13 +296,13 @@ function dash(){
     DC.forEach(r=>put(key==="c"?r[3]:normName(r[4]),o=>/^PF-/.test(r[1])?o.pf++:o.b++));
     return [...M.values()].sort((a,b)=>b.v-a.v||b.c-a.c)};
   const tb=(title,rows,lab)=>`<div class="card"><div class="hd"><h2>${title}</h2><span class="src">Fichier KPI</span></div><div class="scroll"><table><thead><tr><th>${lab}</th><th class="num">Visites</th><th class="num">1re visite</th><th class="num">Be Back</th><th class="num">Test drives</th><th class="num">Offres</th><th class="num">Commandes</th><th class="num">Transfo.</th><th class="num">Livraisons</th><th class="num">Proformas <span class="src gc">GC</span></th><th class="num">Bons <span class="src gc">GC</span></th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(o.k)}</td><td class="num"><b>${o.v}</b></td><td class="num">${o.first}</td><td class="num">${o.bb}</td><td class="num">${o.td}</td><td class="num">${o.o}</td><td class="num">${o.c}</td><td class="num">${pct(o.c,o.v)}</td><td class="num">${o.l}</td><td class="num">${o.pf}</td><td class="num">${o.b}</td></tr>`).join("")||`<tr><td colspan="11" class="empty">Aucune donnée sur la période.</td></tr>`}</tbody></table></div></div>`;
-  if(D.moi.site==="*"&&!$("fCe").value)h+=tb("Par centre",grp("c"),"Centre");
+  if(D.moi.site==="*"&&CEV().length!==1)h+=tb("Par centre",grp("c"),"Centre");
   if(D.moi.chef)h+=tb("Par commercial",grp("p"),"Commercial");
   if(rel.length)h+=`<div class="card"><div class="hd"><h2>Relances à faire</h2><span class="src sv">Suivi des visites</span></div>${clientTable(rel.sort((a,b)=>a.suivi.relance.localeCompare(b.suivi.relance)).slice(0,30))}</div>`;
   return h}
 const NN=new Map();function normName(n){n=String(n||"").trim();if(!n)return"";const k=nk(n);if(NN.has(k))return NN.get(k);for(const [kk,v] of NN)if(sameN(kk,k)){NN.set(k,v);return v}NN.set(k,n);return n}
-function passC(c,noQ){const mo=$("fMo").value,ce=$("fCe").value,co=$("fCo").value,q=nk($("fQ").value);
-  if(ce&&c.centre!==ce)return false;if(co&&!sameN(c.comm,co))return false;if(mo&&!c.ev.some(e=>(e.d||"").startsWith(mo))&&!(c.suivi&&String(c.suivi.relance||"").startsWith(mo)))return false;
+function passC(c,noQ){const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
+  if(ce.length&&!ce.includes(c.centre))return false;if(co&&!sameN(c.comm,co))return false;if(mo&&!c.ev.some(e=>(e.d||"").startsWith(mo))&&!(c.suivi&&String(c.suivi.relance||"").startsWith(mo)))return false;
   if(q&&!noQ&&!nk([c.nom,c.tel,c.bp,c.comm,c.centre,c.suivi&&c.suivi.interet].join(" ")).includes(q))return false;return true}
 let CF=store.get("vis.cf")||"tous";
 function clients(){const L=[...D.C.values()].filter(c=>passC(c)).filter(c=>CF==="tous"||(CF==="relance"?c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut):c.statut===CF));
@@ -312,7 +328,7 @@ function finStats(L){const I=D.kpi.livraison.cols,mi=I.findIndex(c=>/modalit/i.t
   return {L,F,cac,autres:F.length-cac-sans,sans,modes:cnt(L,mode),orgs:cnt(F,r=>orgN(r[oi])||"Organisme non renseigné"),centres:[...new Set(L.map(r=>r[ce]))].sort(),mode,fin,oi,mi,md,
     byCentre:c=>{const A=L.filter(r=>r[ce]===c),FA=A.filter(fin),k=FA.filter(r=>orgN(r[oi])==="CAC Finance").length;return {n:A.length,f:FA.length,cac:k,modes:Object.fromEntries(cnt(A,mode))}}}}
 const pc=(a,b)=>b?Math.round(a*1000/b)/10+" %":"—";
-function rapCard(){const ce=$("fCe").value,co=$("fCo").value,R0=(D.rappels||[]).filter(x=>(!ce||x.centre===ce)&&(!co||sameN(x.commercial,co))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+function rapCard(){const ce=CEV(),co=$("fCo").value,R0=(D.rappels||[]).filter(x=>(!ce.length||ce.includes(x.centre))&&(!co||sameN(x.commercial,co))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const todo=R0.filter(x=>!x.fait).length,dt=x=>x?new Date(x).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
   return `<div class="card"><div class="hd"><div><h2>Rappels de livraison à 48 h</h2><span class="note">Agadir, Marrakech et Tanger (hors Casablanca) : livraisons saisies dans KPI depuis 48 h (7 derniers jours). Un e-mail par commercial vous est envoyé, avec en copie le commercial et le chef des ventes ou le directeur de site du centre, une seule fois par livraison.</span></div><span class="tag ${todo?"s-Perdu":"s-Commande"}">${todo} à faire</span></div>
    <div class="scroll"><table><thead><tr><th>Livraison saisie le</th><th>Centre</th><th>Commercial</th><th>Client</th><th>Modèle</th><th>N° commission</th><th>E-mail envoyé</th><th>Rappel</th></tr></thead><tbody>${R0.map(x=>`<tr><td>${esc(dt(x.date))}</td><td>${esc(x.centre)}</td><td>${esc(x.commercial)}</td><td><b>${esc(x.client)}</b>${x.bp?`<br><span class="note">BP ${esc(x.bp)}</span>`:""}</td><td>${esc([x.modele,x.version].filter(Boolean).join(" · "))}</td><td>${esc(x.comm)}</td><td>${x.notifie?esc(dt(x.notifie)):"<span class='note'>à la prochaine heure</span>"}</td><td>${x.fait?`<span class="tag s-Commande">Fait le ${esc(dt(x.fait))}</span> <button class="btn l" type="button" data-rap="${esc(x.cle)}" data-annul="1" style="min-height:28px;padding:2px 8px">Annuler</button>`:`<button class="btn" type="button" data-rap="${esc(x.cle)}" style="min-height:30px;padding:4px 10px">Rappel fait</button>`}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">Aucun rappel en cours.</td></tr>`}</tbody></table></div></div>`}
@@ -418,7 +434,7 @@ function csv(t){let head,rows;
 $("prtBtn").addEventListener("click",()=>{if(TAB!=="dash"){TAB="dash";render()}setTimeout(()=>window.print(),100)});
 function loadJs(src){return new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)})}
 async function img64(u){const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-const exCasa=()=>!$("fCe").value&&D.moi.site==="*";   // rapport réseau : hors Casablanca (sauf si un centre est choisi)
+const exCasa=()=>!CEV().length&&D.moi.site==="*";   // rapport réseau : hors Casablanca (sauf si un centre est choisi)
 const horsCasa=(r,t)=>!(exCasa()&&String(t==="docs"?r[3]:r[1]).trim()==="Casablanca");
 function repData(){const K=D.kpi,f=t=>K[t].rows.filter(r=>pass(r,t,true)&&horsCasa(r,t)),V=f("visites"),TD=f("td"),O=f("offres"),CM=f("commandes"),L=f("livraison"),DC=D.docs.filter(r=>pass(r,"docs",true)&&horsCasa(r,"docs"));
   const ti=D.I.visites.type,mi=D.I.visites.model,typ=r=>{const x=nk(r[ti]);return x==="first"?"1re visite":x==="beback"?"Be Back":x==="walkin"?"Walk-in":/crc/.test(x)?"Lead CRC":"Autre"};
@@ -436,7 +452,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
   try{if(!window.JSZip)await loadJs("lib/jszip.min.js");if(!window.PptxGenJS)await loadJs("lib/pptxgen.min.js");
     const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
     const X=repData(),mo=$("fMo").value,per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
-    const scope=[$("fCe").value||(D.moi.site==="*"?"Réseau hors Casablanca":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
+    const scope=[CEV().join(", ")||(D.moi.site==="*"?"Réseau hors Casablanca":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
     const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi des visites - "+per;
     const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
     const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
@@ -486,7 +502,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     if(MO.length)sl.addChart(P.ChartType.bar,[{name:"Visites",labels:MO.map(x=>x[0]),values:MO.map(x=>x[1])}],co({x:6.3,y:1.5,w:6.5,h:4.9,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Modèles demandés"}));
     srcN(sl,"fichier KPI, onglet Visites");
     // 5. Par centre
-    if(D.moi.site==="*"&&!$("fCe").value){sl=P.addSlide({masterName:"C"});title(sl,"Activité par centre",per);
+    if(D.moi.site==="*"&&CEV().length!==1){sl=P.addSlide({masterName:"C"});title(sl,"Activité par centre",per);
       const C=X.centres;tbl(sl,["Centre","Visites","1re visite","Be Back","Test drives","Offres","Commandes","Transfo.","Livraisons","Proformas GC","Bons GC"],C.map(o=>[o.k,o.v,o.first,o.bb,o.td,o.o,o.c,pct(o.c,o.v),o.l,o.pf,o.b]).concat([["Total",X.V.length,C.reduce((a,o)=>a+o.first,0),C.reduce((a,o)=>a+o.bb,0),X.TD.length,X.O.length,X.CM.length,pct(X.CM.length,X.V.length),X.L.length,C.reduce((a,o)=>a+o.pf,0),C.reduce((a,o)=>a+o.b,0)]]),{tot:true,colW:[1.7,1,1.1,1,1.15,0.9,1.15,1,1.1,1.05,0.9],y:1.6});
       sl.addChart(P.ChartType.bar,[{name:"Visites",labels:C.map(o=>o.k),values:C.map(o=>o.v)},{name:"Commandes",labels:C.map(o=>o.k),values:C.map(o=>o.c)}],co({x:0.6,y:1.6+0.32*(C.length+2)+0.2,w:12.15,h:Math.max(1.6,4.7-0.32*(C.length+2)),barDir:"col",barGrouping:"clustered",dataLabelPosition:"outEnd",chartColors:["B5B4BA",RED],showLegend:true,legendPos:"r",legendFontFace:F,legendFontSize:11}));
       srcN(sl,KS+", registre Gestion commerciale")}
