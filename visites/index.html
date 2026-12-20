@@ -182,8 +182,8 @@ $("lPw").addEventListener("keydown",e=>{if(e.key==="Enter")$("lOk").click()});
 async function api(o){const r=await fetch(GS,{method:"POST",body:JSON.stringify(Object.assign({t:S&&S.t||"",j:S&&S.j||""},o))});return r.json()}
 const ERR={jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès réservé au responsable des ventes réseau.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
 function showLogin(msg){$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=msg||""}
-$("logout").addEventListener("click",()=>{store.set("vis.sess",null);try{sessionStorage.removeItem("vis.sess")}catch(_){}S=null;D=null;showLogin("")});
-$("refresh").addEventListener("click",()=>load());
+$("logout").addEventListener("click",()=>{IDB.del("reseau");store.set("vis.sess",null);try{sessionStorage.removeItem("vis.sess")}catch(_){}S=null;D=null;showLogin("")});
+$("refresh").addEventListener("click",()=>load(true));
 
 /* ---------- données ---------- */
 const addD=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -252,13 +252,21 @@ function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;c
   if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
   if(q&&!dateOnly&&!nk(r.join(" ")).includes(q))return false;return true}
 function passCC(r,t){const ce=CEV(),co=$("fCo").value;if(ce.length&&!ce.includes(r[1]))return false;if(co&&!sameN(r[D.I[t].comm],co))return false;return true}
-async function load(){$("load").classList.remove("hidden");
-  try{const r=await api({a:"reseau"});
-    if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){store.set("vis.sess",null);showLogin(ERR[r.error])}else alert(ERR[r&&r.error]||"Lecture impossible.");return}
-    D=r;prep();$("me").innerHTML=`<b>${esc(D.moi.nom)}</b><br>${esc(D.moi.titre||"")}${D.moi.site!=="*"?" · "+esc(D.moi.site):" · tout le réseau"}`;
-    $("foot").textContent="Données lues le "+new Date(D.at).toLocaleString("fr-FR")+" · Fichier KPI (Visites, Offres, Commandes, Livraison, Test drives), registre Gestion commerciale et fiches de suivi.";
-    render()}
-  catch(e){console.error(e);alert("Pas de connexion internet ou serveur indisponible.")}finally{$("load").classList.add("hidden")}}
+/* cache local (IndexedDB) : affichage immédiat des dernières données, mise à jour en arrière-plan */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,ko)=>{try{const r=indexedDB.open("vis",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))},
+  async op(m,...a){try{const db=await this.open();return await new Promise((ok,ko)=>{const x=db.transaction("kv",m==="get"?"readonly":"readwrite").objectStore("kv")[m](...a);x.onsuccess=()=>ok(x.result);x.onerror=()=>ko(x.error)})}catch(_){return null}},
+  get(k){return this.op("get",k)},set(k,v){return this.op("put",v,k)},del(k){return this.op("delete",k)}};
+let loading=false;
+function showData(r,maj){D=r;prep();$("me").innerHTML=`<b>${esc(D.moi.nom)}</b><br>${esc(D.moi.titre||"")}${D.moi.site!=="*"?" · "+esc(D.moi.site):" · tout le réseau"}`;
+  $("foot").textContent="Données lues le "+new Date(D.at).toLocaleString("fr-FR")+(maj?" · "+maj:"")+" · Fichier KPI (Visites, Offres, Commandes, Livraison, Test drives), registre Gestion commerciale et fiches de suivi.";render()}
+async function load(frais){if(loading)return;loading=true;
+  if(!D){const c=await IDB.get("reseau");if(c&&c.t===S.t&&c.r){try{showData(JSON.parse(c.r),"mise à jour en cours…")}catch(_){D=null}}}
+  const bloque=!D;if(bloque)$("load").classList.remove("hidden");$("refresh").textContent="Mise à jour…";$("refresh").disabled=true;
+  try{const r=await api(frais?{a:"reseau",frais:1}:{a:"reseau"});
+    if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){IDB.del("reseau");store.set("vis.sess",null);D=null;showLogin(ERR[r.error])}else if(bloque)alert(ERR[r&&r.error]||"Lecture impossible.");else $("foot").textContent="Mise à jour impossible : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+".";return}
+    IDB.set("reseau",{t:S.t,r:JSON.stringify(r)});showData(r,"")}
+  catch(e){console.error(e);if(bloque)alert("Pas de connexion internet ou serveur indisponible.");else $("foot").textContent="Hors connexion : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+"."}
+  finally{loading=false;$("load").classList.add("hidden");$("refresh").textContent="Actualiser";$("refresh").disabled=false}}
 async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden");await load()}
 
 /* ---------- rendu ---------- */
