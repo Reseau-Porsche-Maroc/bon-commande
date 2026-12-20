@@ -131,6 +131,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
 <main>
   <div class="bar">
     <label>Période<select id="fMo"></select></label>
+    <label>Semaine<select id="fWk"></select></label>
     <div id="fCeL" class="msel"><span class="mlab">Centres</span><button type="button" id="fCeB">Tous les centres</button><div id="fCeP" class="mpan" hidden></div></div>
     <label id="fCoL">Commercial<select id="fCo"></select></label>
     <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
@@ -185,6 +186,10 @@ $("logout").addEventListener("click",()=>{store.set("vis.sess",null);try{session
 $("refresh").addEventListener("click",()=>load());
 
 /* ---------- données ---------- */
+const addD=(iso,n)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const lundi=iso=>{const d=new Date(iso+"T12:00:00Z"),w=(d.getUTCDay()+6)%7;return addD(iso,-w)};
+const isoWeek=iso=>{const d=new Date(addD(lundi(iso),3)+"T12:00:00Z"),y=new Date(Date.UTC(d.getUTCFullYear(),0,4));return 1+Math.round(((d-y)/86400000-3+((y.getUTCDay()+6)%7))/7)};
+function periodOK(d){const w=$("fWk").value,mo=$("fMo").value;if(w)return !!d&&d>=w&&d<=addD(w,6);return !mo||String(d||"").startsWith(mo)}
 const dmy=s=>{const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):(String(s||"").match(/^\d{4}-\d{2}-\d{2}/)||[""])[0]};
 const frD=iso=>iso?iso.slice(8,10)+"/"+iso.slice(5,7)+"/"+iso.slice(0,4):"";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -219,6 +224,8 @@ function prep(){
   const mos=new Set();for(const t in I)for(const r of K[t].rows)if(r._d)mos.add(r._d.slice(0,7));
   const cur=$("fMo").value;$("fMo").innerHTML=`<option value="">Toute l'année</option>`+[...mos].sort().reverse().map(m=>`<option value="${m}">${MOIS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("");
   $("fMo").value=cur&&mos.has(cur)?cur:(mos.has(today().slice(0,7))?today().slice(0,7):"");
+  const wks=new Set();for(const r of K.visites.rows)if(r._d&&r._d<=today())wks.add(lundi(r._d));const cw=$("fWk").value;
+  $("fWk").innerHTML=`<option value="">Toutes</option>`+[...wks].sort().reverse().slice(0,40).map(w=>`<option value="${w}">Sem. ${isoWeek(w)} · ${frD(w).slice(0,5)} → ${frD(addD(w,6)).slice(0,5)}</option>`).join("");$("fWk").value=wks.has(cw)?cw:"";
   const all=D.moi.site==="*";$("fCeL").hidden=!all;CES=CES.filter(c=>D.centres.includes(c));ceUI();
   $("fCoL").hidden=!D.moi.chef;fillComm()}
 function fillComm(){const ce=CEV(),N=new Map();for(const t in D.I)for(const r of D.kpi[t].rows)if(!ce.length||ce.includes(r[1])){const n=String(r[D.I[t].comm]||"").trim();if(n)N.set(nk(n),n)}
@@ -240,7 +247,7 @@ const orgN=v=>{const x=nk(v);if(!x||/^(non|na|nc|comptant|aucun|virement|cheque|
 const fv=(t,i,v)=>{const c=D.kpi[t].cols[i]||"";return /^organisme/i.test(c)?(orgN(v)||"Aucun / comptant"):String(v||"").trim()||"Non renseigné"};
 function passTF(r,t){const f=TF[t];if(!f)return true;for(const i in f){if(f[i]&&fv(t,+i,r[+i])!==f[i])return false}return true}
 function pass(r,t,dateOnly){if(t!=="docs"&&D.kpi[t]&&!passTF(r,t))return false;const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
-  if(mo&&!(r._d||"").startsWith(mo))return false;
+  if(!periodOK(r._d))return false;
   const centre=t==="docs"?r[3]:r[1];if(ce.length&&!ce.includes(centre))return false;
   if(co){const n=t==="docs"?r[4]:r[D.I[t].comm];if(!sameN(n,co))return false}
   if(q&&!dateOnly&&!nk(r.join(" ")).includes(q))return false;return true}
@@ -255,7 +262,7 @@ async function load(){$("load").classList.remove("hidden");
 async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden");await load()}
 
 /* ---------- rendu ---------- */
-["fMo","fCo"].forEach(id=>$(id).addEventListener("change",()=>{PAGE={};render()}));
+["fMo","fCo","fWk"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="fMo")$("fWk").value="";PAGE={};render()}));
 /* Sélection de plusieurs centres */
 let CES=store.get("vis.ce")||[];
 const CEV=()=>CES.slice();
@@ -302,7 +309,7 @@ function dash(){
   return h}
 const NN=new Map();function normName(n){n=String(n||"").trim();if(!n)return"";const k=nk(n);if(NN.has(k))return NN.get(k);for(const [kk,v] of NN)if(sameN(kk,k)){NN.set(k,v);return v}NN.set(k,n);return n}
 function passC(c,noQ){const mo=$("fMo").value,ce=CEV(),co=$("fCo").value,q=nk($("fQ").value);
-  if(ce.length&&!ce.includes(c.centre))return false;if(co&&!sameN(c.comm,co))return false;if(mo&&!c.ev.some(e=>(e.d||"").startsWith(mo))&&!(c.suivi&&String(c.suivi.relance||"").startsWith(mo)))return false;
+  if(ce.length&&!ce.includes(c.centre))return false;if(co&&!sameN(c.comm,co))return false;if((mo||$("fWk").value)&&!c.ev.some(e=>periodOK(e.d))&&!(c.suivi&&c.suivi.relance&&periodOK(c.suivi.relance)))return false;
   if(q&&!noQ&&!nk([c.nom,c.tel,c.bp,c.comm,c.centre,c.suivi&&c.suivi.interet].join(" ")).includes(q))return false;return true}
 let CF=store.get("vis.cf")||"tous";
 function clients(){const L=[...D.C.values()].filter(c=>passC(c)).filter(c=>CF==="tous"||(CF==="relance"?c.suivi&&c.suivi.relance&&c.suivi.relance<=today()&&!["Perdu","Livré"].includes(c.statut):c.statut===CF));
@@ -319,7 +326,7 @@ function tfBar(t){const K=D.kpi[t],idx=(FILT[t]||[]).map(re=>K.cols.findIndex(c=
 function table(t){const K=D.kpi[t],L=K.rows.filter(r=>pass(r,t)).sort((a,b)=>String(b._d).localeCompare(String(a._d))||String(b[0]).localeCompare(String(a[0])));const P=PAGE[t]||0,N=100;
   const ti=t==="visites"?D.I.visites.type:-1,cols=K.cols.map((c,i)=>i).filter(i=>K.rows.some(r=>String(r[i]||"").trim()));
   const isNum=i=>/prix|montant|km/i.test(K.cols[i]);
-  return (t==="livraison"?rapCard()+livSyn(L):"")+`<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div><button class="btn l" type="button" data-csv="${t}">Exporter en CSV (${L.length} lignes)</button></div>${tfBar(t)}
+  return (t==="livraison"?rapCard()+livSyn(L):"")+`<div class="card"><div class="hd"><div><h2>${esc(TABS.find(x=>x[0]===t)[1])}</h2><span class="src">Source : ${esc(SRC[t])}</span></div>${t==="visites"?`<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-xlsx="1">Exporter en Excel avec suivi (${L.length} visites)</button><button class="btn l" type="button" data-csv="${t}">CSV</button></span>`:`<button class="btn l" type="button" data-csv="${t}">Exporter en CSV (${L.length} lignes)</button>`}</div>${tfBar(t)}
    <div class="scroll"><table><thead><tr>${cols.map(i=>`<th class="${isNum(i)?"num":""}">${esc(K.cols[i])}</th>`).join("")}</tr></thead><tbody>${L.slice(P*N,P*N+N).map(r=>`<tr class="click" data-k="${esc(r._k)}">${cols.map(i=>`<td class="${isNum(i)?"num":""}">${i===ti?`<span class="tag ${typeCls(r[i])}">${esc(r[i])}</span>`:isNum(i)?esc(fmtN(r[i])):esc(r[i])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${cols.length}" class="empty">Aucune ligne sur la période.</td></tr>`}</tbody></table></div>${L.length>N?pager(t,P,Math.ceil(L.length/N),L.length):""}</div>`}
 function finStats(L){const I=D.kpi.livraison.cols,mi=I.findIndex(c=>/modalit/i.test(c)),oi=I.findIndex(c=>/^organisme/i.test(c)),ce=1,md=I.findIndex(c=>/^mod[èe]les?$/i.test(c));
   const mode=r=>String(r[mi]||"").trim()||"Non renseigné",fin=r=>!/^comptant$/i.test(mode(r))&&mode(r)!=="Non renseigné";
@@ -349,6 +356,7 @@ $("view").addEventListener("change",e=>{const f=e.target.closest("[data-tf]");if
 $("view").addEventListener("click",async e=>{const rb=e.target.closest("[data-rap]");if(rb){rb.disabled=true;try{const r=await api({a:"rappel_fait",cle:rb.dataset.rap,annuler:!!rb.dataset.annul});if(r&&r.ok){const x=D.rappels.find(y=>y.cle===rb.dataset.rap);if(x){x.fait=rb.dataset.annul?"":new Date().toISOString()}render()}else alert(ERR[r&&r.error]||"Enregistrement impossible.")}catch(_){alert("Pas de connexion internet.")}return}
   const tr0=e.target.closest("[data-tfr]");if(tr0){TF[tr0.dataset.tfr]={};store.set("vis.tf",TF);PAGE={};render();return}const pg=e.target.closest("[data-pg]");if(pg){const [k,p]=pg.dataset.pg.split(":");PAGE[k==="c"?"c":k]=+p;render();window.scrollTo(0,0);return}
   const cf=e.target.closest("[data-cf]");if(cf){CF=cf.dataset.cf;store.set("vis.cf",CF);PAGE={};render();return}
+  const xb=e.target.closest("[data-xlsx]");if(xb){xlsxVisites(xb);return}
   const cs=e.target.closest("[data-csv]");if(cs){csv(cs.dataset.csv);return}
   const tr=e.target.closest("tr[data-k]");if(tr&&tr.dataset.k)fiche(tr.dataset.k)});
 
@@ -418,6 +426,46 @@ function visForm(c){const s=(c&&c.suivi)||{},nm=String(c&&c.nom||"").split(/\s+/
       m.innerHTML=`<div class="msg o">Visite ajoutée dans le fichier KPI.</div>`;setTimeout(()=>{closeP();load()},700)}
     catch(_){m.innerHTML=`<div class="msg w">Pas de connexion internet.</div>`}finally{b.disabled=false}});
   openP()}
+
+
+/* ---------- Export Excel des visites avec colonne Suivi ---------- */
+const xe=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+const colL=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+function sheetXml(rows,o){const w=o.widths||[],st=o.styles||(()=>0);
+  const cols=`<cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join("")}</cols>`;
+  const data=rows.map((r,ri)=>`<row r="${ri+1}"${ri===0&&o.headH?` ht="${o.headH}" customHeight="1"`:""}>${r.map((v,ci)=>{const s=st(ri,ci,v),ref=colL(ci)+(ri+1);return typeof v==="number"?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join("")}</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${o.freeze?``:""}>${o.freeze?`<pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/>`:""}</sheetView></sheetViews>${cols}<sheetData>${data}</sheetData>${o.filter&&rows.length>1?`<autoFilter ref="A1:${colL(rows[0].length-1)}${rows.length}"/>`:""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`}
+async function buildXlsx(sheets){if(!window.JSZip)await loadJs("lib/jszip.min.js");const z=new JSZip();
+  z.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`);
+  z.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file("xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets><definedNames>${sheets.map((s,i)=>s.o.filter&&s.rows.length>1?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(s.name)}'!$A$1:$${colL(s.rows[0].length-1)}$${s.rows.length}</definedName>`:"").join("")}</definedNames></workbook>`);
+  z.file("xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  // styles : 0 normal · 1 en-tête noir · 2 Suivi (jaune, retour à la ligne) · 3 en-tête Suivi rouge · 4 texte avec retour à la ligne · 5 total gras gris · 6 titre · 7 note grise
+  z.file("xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="13"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF666666"/><name val="Arial"/></font></fonts>
+<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD5001C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEEFF2"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="thin"><color rgb="FFDDDDDD"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf fontId="0" borderId="1" applyBorder="1"><alignment vertical="top"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1"><alignment vertical="center" wrapText="1"/></xf><xf fontId="0" fillId="3" borderId="1" applyFill="1"><alignment vertical="top" wrapText="1"/></xf><xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1"><alignment vertical="center"/></xf><xf fontId="0" borderId="1"><alignment vertical="top" wrapText="1"/></xf><xf fontId="2" fillId="5" borderId="1" applyFont="1" applyFill="1"/><xf fontId="3" applyFont="1"/><xf fontId="4" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((s,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows,s.o)));
+  return z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+async function xlsxVisites(btn){const old=btn.textContent;btn.disabled=true;btn.textContent="Création…";
+  try{const K=D.kpi.visites,I=D.I.visites,ix=re=>K.cols.findIndex(c=>re.test(c)),iH=ix(/^heure/i),iA=ix(/actuel/i),iC=ix(/^commentaire/i);
+    const L=K.rows.filter(r=>pass(r,"visites")).sort((a,b)=>String(a[1]).localeCompare(b[1])||String(a._d).localeCompare(b._d)||String(a[iH]).localeCompare(b[iH]));
+    const etape=c=>!c?"Visite":c.livraison?"Livré":c.commandes?"Commande":c.offres?"Offre":c.td?"Test drive":"Visite";
+    const suivi=c=>{const s=c&&c.suivi;return s?[s.statut&&s.statut!=="En cours"?s.statut:"",s.relance?"relance "+frD(s.relance):"",s.commentaire].filter(Boolean).join(" · "):""};
+    const head=["Date de visite","Heure","Centre","Commercial","Client","Téléphone","N° de BP","Type de visite","Modèle","Version","Véhicule actuel","Commentaire KPI","Étape atteinte","Suivi"];
+    const rows=[head].concat(L.map(r=>{const c=D.C.get(r._k);return [frD(r._d),r[iH]||"",r[1],normName(r[I.comm]),String(r[I.client]||"").trim(),r[I.tel]||"",r[I.bp]||"",r[I.type]||"",r[I.model]||"",r[I.version]||"",iA>=0?r[iA]||"":"",iC>=0?r[iC]||"":"",etape(c),suivi(c)]}));
+    const per=$("fWk").value?"semaine du "+frD($("fWk").value)+" au "+frD(addD($("fWk").value,6)):$("fMo").value?MOIS[+$("fMo").value.slice(5)-1]+" "+$("fMo").value.slice(0,4):"année "+(today().slice(0,4));
+    const scope=CEV().join(", ")||(D.moi.site==="*"?"tous les centres":D.moi.site);
+    // synthèse
+    const T=["First","Be Back","Walk-in","Appel CRC"],E=["Test drive","Offre","Commande","Livré"];
+    const grp=i=>{const m=new Map();rows.slice(1).forEach(r=>{const k=r[i];const o=m.get(k)||{n:0,t:[0,0,0,0,0],e:[0,0,0,0]};o.n++;const ti=T.indexOf(r[7]);o.t[ti<0?4:ti]++;const ei=E.indexOf(r[12]);if(ei>=0)o.e[ei]++;m.set(k,o)});return [...m].sort((a,b)=>a[0].localeCompare(b[0]))};
+    const sh=[["Visites · "+per+" · "+scope],["Source : fichier KPI (Visites, Test drives, Offres, Commandes, Livraison). « Étape atteinte » : étape la plus avancée du client à ce jour."],[]],marks={};
+    const bloc=(titre,i)=>{const H=[titre,"Visites","1re visite","Be Back","Walk-in","Lead CRC","Autres","Test drive","Offre","Commande","Livré"];marks[sh.length]="h";sh.push(H);const G=grp(i);G.forEach(([k,o])=>sh.push([k,o.n,...o.t,...o.e]));marks[sh.length]="t";sh.push(["Total",rows.length-1,...[0,1,2,3,4].map(j=>G.reduce((a,[,o])=>a+o.t[j],0)),...[0,1,2,3].map(j=>G.reduce((a,[,o])=>a+o.e[j],0))]);sh.push([])};
+    bloc("Centre",2);bloc("Commercial",3);
+    const blob=await buildXlsx([{name:"Visites",rows,o:{widths:[12,7,12,19,24,14,13,14,11,22,17,32,13,40],freeze:1,filter:true,headH:28,styles:(ri,ci)=>ri===0?(ci===13?3:1):ci===13?2:(ci===11||ci===4?4:0)}},
+      {name:"Synthèse",rows:sh,o:{widths:[24,9,10,9,9,9,8,10,8,10,8],styles:(ri,ci)=>ri===0?6:ri===1?7:marks[ri]==="h"?1:marks[ri]==="t"?5:0}}]);
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Visites_"+per+(CEV().length?"_"+CEV().join("_"):"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+  catch(e){console.error(e);alert("Création du fichier Excel impossible.")}finally{btn.disabled=false;btn.textContent=old}}
 
 /* ---------- export CSV ---------- */
 function csv(t){let head,rows;
@@ -537,7 +585,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
       srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit ; hors comptant)")}
     // 10. Fin
     sl=P.addSlide();sl.addImage({data:col,x:0,y:0,w:13.333,h:7.5});
-    const blob=await P.write({outputType:"blob"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Suivi_activite_commerciale_mensuelle_"+(mo||"annee_"+X.yr)+"_"+scope).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".pptx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+    const blob=await P.write({outputType:"blob"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=("Suivi_activite_commerciale_mensuelle_"+(mo||"annee_"+X.yr)+(CEV().length?"_"+CEV().join("_"):"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\-]+/g,"_")+".pptx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
   catch(e){console.error(e);alert("Création du PowerPoint impossible.")}finally{b.disabled=false;b.textContent=old}});
 
 /* ---------- installation sur ordinateur et téléphone ---------- */
