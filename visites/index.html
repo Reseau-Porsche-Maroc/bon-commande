@@ -453,7 +453,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     const [wmf,wmt,col]=await Promise.all(["lib/wm_footer.png","lib/wm_title.png","lib/ppt_collage.jpg"].map(img64));
     const X=repData(),mo=$("fMo").value,per=mo?MOIS[+mo.slice(5)-1]+" "+mo.slice(0,4):"Année "+X.yr+" (cumul)";
     const scope=[CEV().join(", ")||(D.moi.site==="*"?"Réseau hors Casablanca":D.moi.site),$("fCo").value].filter(Boolean).join(" · ");
-    const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi de l'activité commerciale mensuelle - "+per;
+    const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.author=D.moi.nom==="Responsable réseau"?"Ahmed EL KOUHEN":D.moi.nom;P.company="Porsche Maroc - CAC";P.title="Suivi de l'activité commerciale mensuelle - "+per;
     const RED="D5001C",INK="000000",GREY="EEEFF2",MUT="737278",LINE="DAD9DE",F="Arial";
     const pct=(a,b)=>b?Math.round(a*100/b)+" %":"—";
     P.defineSlideMaster({title:"C",background:{color:"FFFFFF"},objects:[{line:{x:0.406,y:6.821,w:12.521,h:0,line:{color:"B5B4BA",width:0.75}}},{image:{data:wmf,x:5.502,y:7.065,w:2.332,h:0.181}},{text:{text:"Confidential",options:{x:10.146,y:7.08,w:1.78,h:0.2,fontSize:10,color:RED,fontFace:F,align:"right",margin:0}}},{text:{text:"Suivi de l'activité commerciale mensuelle · "+per+" · "+scope,options:{x:0.406,y:7.08,w:4.9,h:0.2,fontSize:8,color:MUT,fontFace:F,margin:0}}}],slideNumber:{x:12.297,y:7.08,w:0.63,h:0.2,fontSize:10,color:INK,fontFace:F,align:"right",margin:0}});
@@ -466,7 +466,7 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
     let sl=P.addSlide();sl.addImage({data:wmt,x:3.979,y:2.6,w:5.394,h:0.36});
     sl.addText("Suivi de l'activité commerciale mensuelle",{x:0.5,y:3.45,w:12.33,h:0.7,fontSize:30,bold:true,color:INK,fontFace:F,align:"center"});
     sl.addText(per+" · "+scope,{x:0.5,y:4.1,w:12.33,h:0.6,fontSize:22,color:RED,fontFace:F,align:"center"});
-    sl.addText([{text:D.moi.nom+(D.moi.titre?" · "+D.moi.titre:""),options:{breakLine:true}},{text:"Porsche Maroc · CAC · établi le "+frD(today())}],{x:0.5,y:5.4,w:12.33,h:0.8,fontSize:13,color:MUT,fontFace:F,align:"center"});
+    sl.addText([{text:(D.moi.nom==="Responsable réseau"?"Ahmed EL KOUHEN · Responsable des ventes réseau":D.moi.nom+(D.moi.titre?" · "+D.moi.titre:"")),options:{breakLine:true}},{text:"Porsche Maroc · CAC · établi le "+frD(today())}],{x:0.5,y:5.4,w:12.33,h:0.8,fontSize:13,color:MUT,fontFace:F,align:"center"});
     // 2. Synthèse
     sl=P.addSlide({masterName:"C"});title(sl,"Synthèse",per+" · "+scope);
     const KP=[["Visites",X.V.length,[...X.types].map(([k,v])=>k+" "+v).join(" · ")],["Test drives",X.TD.length,pct(X.TD.length,X.V.length)+" des visites"],["Offres",X.O.length,pct(X.O.length,X.V.length)+" des visites"],["Commandes",X.CM.length,"Transformation "+pct(X.CM.length,X.V.length)],
