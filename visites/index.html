@@ -128,7 +128,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7f7f8}
     <label id="fCeL">Centre<select id="fCe"></select></label>
     <label id="fCoL">Commercial<select id="fCo"></select></label>
     <label class="grow">Recherche<input id="fQ" type="search" placeholder="Client, téléphone, N° BP, modèle…"></label>
-    <button class="btn red" id="newVis" type="button">+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Tout le réseau : Casablanca exclu. Choisissez un centre pour un rapport de ce centre.">Rapport PowerPoint (hors Casablanca)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
+    <button class="btn red" id="newVis" type="button" hidden>+ Nouvelle visite</button><button class="btn" id="pptBtn" type="button" title="Tout le réseau : Casablanca exclu. Choisissez un centre pour un rapport de ce centre.">Rapport PowerPoint (hors Casablanca)</button><button class="btn l" id="prtBtn" type="button">Imprimer</button>
   </div>
   <div id="view"></div>
   <p class="note" id="foot"></p>
@@ -341,7 +341,7 @@ function fiche(k){const c=D.C.get(k);if(!c)return;const s=c.suivi||{};const [pre
   const lab={visites:"Fichier KPI · Visites",td:"Fichier KPI · Test drives",offres:"Fichier KPI · Offres",commandes:"Fichier KPI · Commandes",livraison:"Fichier KPI · Livraison",docs:"Gestion commerciale"};
   $("panel").innerHTML=`<button class="x" type="button" data-close>Fermer</button><h2>${esc(c.nom||"Client")}</h2>
    <p class="note">${esc(c.centre)} · ${esc(c.comm)}${c.tel?" · "+esc(c.tel):""}${c.bp?" · BP "+esc(c.bp):""} · <span class="tag s-${esc(c.statut)}">${esc(c.statut)}</span></p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"><button class="btn red" type="button" data-newv="${esc(k)}">+ Nouvelle visite pour ce client</button><button class="btn l" type="button" data-gc="${esc(k)}">Faire une proforma / un bon dans Gestion commerciale</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"><button class="btn l" type="button" data-gc="${esc(k)}">Faire une proforma / un bon dans Gestion commerciale</button></div>
    <div class="card f"><div class="hd"><h2>Fiche de suivi</h2><span class="src sv">Suivi des visites</span></div><div class="grid">
     <label>Prénom<input id="sPre" value="${esc(s.prenom||(rest.length?pre:""))}"></label><label>Nom<input id="sNom" value="${esc(s.nom||(rest.length?rest.join(" "):pre||""))}"></label>
     <label>Téléphone<input id="sTel" value="${esc(s.tel||c.tel||"")}" inputmode="tel"></label><label>E-mail<input id="sMail" type="email" value="${esc(s.mail||"")}"></label>
