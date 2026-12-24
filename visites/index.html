@@ -366,7 +366,7 @@ function docsV(){const L=D.docs.filter(r=>pass(r,"docs")).sort((a,b)=>String(b._
 
 /* ---------- Envois Sell-in : véhicules facturés au réseau et leur emplacement dans le stock ---------- */
 let SF=store.get("vis.sf")||"suivre",SDEM=store.get("vis.sdem")||"";
-const SEL_OK=o=>o.etat==="Arrivé au centre"||o.etat==="Livré client";
+const SEL_SEUIL=3;const SEL_OK=o=>o.etat==="Arrivé au centre"||o.etat==="Livré client";
 const SEL_CLS={"Arrivé au centre":"s-Commande","Livré client":"s-Livré","Encore à Casablanca":"s-Perdu","En attente d'envoi / facturation":"s-Relance","Dans un autre centre":"s-Perdu","Introuvable dans le stock":"s-Perdu"};
 const dDMY=s=>{const m=String(s||"").match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+"-"+m[2]+"-"+m[1]:""};
 const jours=s=>{const d=dDMY(s);return d?Math.max(0,Math.round((new Date(today())-new Date(d))/864e5)):""};
@@ -648,6 +648,22 @@ $("pptBtn").addEventListener("click",async()=>{if(!D)return;const b=$("pptBtn"),
       const OR=FS.orgs.slice(0,8);sl.addChart(P.ChartType.bar,[{name:"Dossiers",labels:OR.map(o=>o[0]),values:OR.map(o=>o[1])}],co({...mu(OR.map(o=>o[1])),x:0.4,y:3.25,w:5.9,h:3.15,barDir:"bar",dataLabelPosition:"outEnd",catAxisOrientation:"maxMin",showTitle:true,title:"Organismes (livraisons financées)",chartColors:OR.map(o=>o[0]==="CAC Finance"?RED:"8A8A90"),catAxisLabelFontSize:10}));
       tbl(sl,["Centre","Livraisons","Financées","CAC Finance","Part CAC"],FS.centres.map(c=>{const o=FS.byCentre(c);return [c,o.n,o.f,o.cac,pc(o.cac,o.f)]}).concat([["Total",X.L.length,FS.F.length,FS.cac,pc(FS.cac,FS.F.length)]]),{x:6.6,y:3.3,w:6.15,colW:[1.65,1.1,1.1,1.2,1.1],tot:true});
       srcN(sl,"fichier KPI, onglet Livraison (financées = Leasing, LOA, crédit ; hors comptant)")}
+    // 9c. Envois Sell-in : véhicules facturés au réseau et leur arrivée au centre (situation du jour)
+    {const SA=(Array.isArray(D.sellin)?D.sellin:[]).filter(o=>o&&o.no&&!o.erreur&&o.centre&&o.centre!=="Casablanca");
+      if(SA.length){const SC=[...new Set(SA.map(o=>o.centre))].sort(),att=o=>!SEL_OK(o),j=o=>+jours(o.date)||0;
+        sl=P.addSlide({masterName:"C"});title(sl,"Envois Sell-in : véhicules facturés et arrivée au centre","Situation au "+frD(today())+" · "+scope);
+        const row=(k,A)=>{const W=A.filter(att),R=W.filter(o=>j(o)>=SEL_SEUIL);return [k,A.length,A.length-W.length,W.length,R.length,W.length?Math.round(W.reduce((a,o)=>a+j(o),0)/W.length)+" j":"—",W.filter(o=>o.dem).length]};
+        const TR=SC.map(c=>row(c,SA.filter(o=>o.centre===c))).concat([row("Total",SA)]),T=TR[TR.length-1];
+        const KF=[["Facturés en Sell-in",T[1],"suivis à ce jour"],["Arrivés / livrés",T[2],pct(T[2],T[1])+" des facturés"],["Pas encore au centre",T[3],"délai moyen "+T[5]],["En attente ≥ "+SEL_SEUIL+" jours",T[4],"à relancer"]];
+        KF.forEach((k,i)=>{const x=0.406+i*3.13,hi=i===3&&k[1]>0;sl.addShape(P.ShapeType.roundRect,{x,y:1.6,w:2.9,h:1.3,rectRadius:0.1,fill:{color:hi?RED:GREY},line:{color:hi?RED:GREY}});const c=hi?"FFFFFF":INK;
+          sl.addText(k[0],{x:x+0.2,y:1.68,w:2.5,h:0.33,fontSize:12,color:c,fontFace:F,margin:0});sl.addText(String(k[1]),{x:x+0.2,y:2.0,w:2.5,h:0.5,fontSize:26,bold:true,color:c,fontFace:F,margin:0});sl.addText(k[2],{x:x+0.2,y:2.5,w:2.5,h:0.3,fontSize:10,color:hi?"F3D6D6":MUT,fontFace:F,margin:0})});
+        tbl(sl,["Centre","Facturés","Arrivés","Pas au centre","≥ "+SEL_SEUIL+" j","Délai moy.","Demandes"],TR,{x:0.406,y:3.1,w:5.75,colW:[1.0,0.8,0.7,0.95,0.55,0.8,0.95],tot:true,fontSize:9,rowH:0.3});
+        sl.addChart(P.ChartType.bar,[{name:"Arrivés / livrés",labels:SC,values:TR.slice(0,-1).map(r=>r[2])},{name:"Pas encore au centre",labels:SC,values:TR.slice(0,-1).map(r=>r[3])}],co({...mu(TR.slice(0,-1).map(r=>r[1])),x:0.3,y:3.25+0.34*(TR.length+1),w:5.9,h:Math.max(1.3,6.35-(3.25+0.34*(TR.length+1))),barDir:"col",barGrouping:"stacked",dataLabelPosition:"ctr",dataLabelColor:"FFFFFF",chartColors:["8A8A90",RED],showLegend:true,legendPos:"r",legendFontFace:F,legendFontSize:10}));
+        const W=SA.filter(att).sort((a,b)=>j(b)-j(a)),WL=W.slice(0,10);
+        if(WL.length){sl.addTable([["N° comm.","Modèle","Centre","Facturé le","Jours","Situation","Emplacement"].map(h=>({text:h,options:{bold:true,color:"FFFFFF",fill:{color:INK}}}))].concat(WL.map((o,k)=>[o.k||"",o.modele||"",o.centre,o.date||"",String(j(o)),o.etat||"",o.emp||""].map((c,i)=>({text:String(c),options:{color:i===4&&j(o)>=SEL_SEUIL?RED:INK,bold:i===4&&j(o)>=SEL_SEUIL,fill:{color:k%2?"FFFFFF":GREY}}})))),{x:6.4,y:3.1,w:6.52,colW:[0.75,1.3,0.8,0.82,0.55,1.3,1.0],fontSize:8,fontFace:F,border:{type:"solid",pt:0.5,color:LINE},valign:"middle",rowH:0.28,autoPage:false});
+          if(W.length>10)sl.addText("+ "+(W.length-10)+" autre"+(W.length-10>1?"s":"")+" véhicule"+(W.length-10>1?"s":"")+" en attente (onglet Envois Sell-in)",{x:6.35,y:3.1+0.28*11+0.05,w:6.55,h:0.25,fontSize:9,italic:true,color:MUT,fontFace:F,margin:0})}
+        else sl.addText("Tous les véhicules facturés sont arrivés au centre.",{x:6.35,y:3.1,w:6.55,h:0.5,fontSize:14,color:MUT,fontFace:F});
+        srcN(sl,"registre Sell-in (Gestion commerciale), stock national et fichier Stock disponible")}}
     // 10. Fin
     sl=P.addSlide();sl.addImage({data:col,x:0,y:0,w:13.333,h:7.5});
     const blob=await P.write({outputType:"blob"});saveFile(blob,"Suivi_activite_commerciale_mensuelle_"+(mo||"annee_"+X.yr)+".pptx")}
