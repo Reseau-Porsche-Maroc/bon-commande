@@ -181,7 +181,7 @@ $("lOk").addEventListener("click",async()=>{const pw=$("lPw").value;if(!pw.trim(
   catch(e){$("lErr").textContent=e&&e.name==="OperationError"?"Mot de passe incorrect.":"Ouverture impossible."}finally{b.disabled=false;b.textContent="Ouvrir"}});
 $("lPw").addEventListener("keydown",e=>{if(e.key==="Enter")$("lOk").click()});
 async function api(o){const r=await fetch(GS,{method:"POST",body:JSON.stringify(Object.assign({t:S&&S.t||"",j:S&&S.j||""},o))});return r.json()}
-const ERR={jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès réservé au responsable des ventes réseau.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
+const ERR={serveur:"Erreur du serveur Google Apps Script.",jeton:"Session expirée : reconnectez-vous.",desactive:"Accès désactivé : contactez le responsable réseau.",acces:"Accès réservé au responsable des ventes réseau.",concession:"Choisissez le centre.",nom:"Indiquez le nom du client.",champs:"Complétez le type de visite, la date, l'heure, le client et le modèle.",code:"Code incorrect ou expiré : saisissez le code affiché maintenant dans l'application d'authentification.",inconnu:"Adresse e-mail non autorisée pour cet accès.",trop:"Trop d'essais : réessayez dans 15 minutes."};
 function showLogin(msg){$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=msg||""}
 $("logout").addEventListener("click",()=>{IDB.del("reseau");store.set("vis.sess",null);try{sessionStorage.removeItem("vis.sess")}catch(_){}S=null;D=null;showLogin("")});
 $("refresh").addEventListener("click",()=>load(true));
@@ -263,10 +263,10 @@ function showData(r,maj){D=r;prep();$("me").innerHTML=`<b>${esc(D.moi.nom)}</b><
 async function load(frais){if(loading)return;loading=true;
   if(!D){const c=await IDB.get("reseau");if(c&&c.t===S.t&&c.r){try{showData(JSON.parse(c.r),"mise à jour en cours…")}catch(_){D=null}}}
   const bloque=!D;if(bloque)$("load").classList.remove("hidden");$("refresh").textContent="Mise à jour…";$("refresh").disabled=true;
-  try{const r=await api(frais?{a:"reseau",frais:1}:{a:"reseau"});
-    if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){IDB.del("reseau");store.set("vis.sess",null);D=null;showLogin(ERR[r.error])}else if(bloque)alert(ERR[r&&r.error]||"Lecture impossible.");else $("foot").textContent="Mise à jour impossible : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+".";return}
+  try{let r;try{r=await api(frais?{a:"reseau",frais:1}:{a:"reseau"})}catch(e1){await new Promise(z=>setTimeout(z,2500));r=await api(frais?{a:"reseau",frais:1}:{a:"reseau"})}   // 2e essai automatique (réseau mobile)
+    if(!r||r.error){if(["jeton","desactive","acces"].includes(r&&r.error)){IDB.del("reseau");store.set("vis.sess",null);D=null;showLogin(ERR[r.error])}else if(bloque)alert((ERR[r&&r.error]||"Lecture impossible.")+(r&&r.detail?"\n\nDétail : "+r.detail:""));else $("foot").textContent="Mise à jour impossible : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+".";return}
     IDB.set("reseau",{t:S.t,r:JSON.stringify(r)});showData(r,"")}
-  catch(e){console.error(e);if(bloque)alert("Pas de connexion internet ou serveur indisponible.");else $("foot").textContent="Hors connexion : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+"."}
+  catch(e){console.error(e);if(bloque)alert("Le serveur n'a pas répondu (connexion ou serveur Google indisponible). Réessayez dans un instant avec « Mise à jour ».\n\nDétail : "+(e&&e.message||e));else $("foot").textContent="Hors connexion : données affichées du "+new Date(D.at).toLocaleString("fr-FR")+"."}
   finally{loading=false;$("load").classList.add("hidden");$("refresh").textContent="Actualiser";$("refresh").disabled=false}}
 async function boot(){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden");await load()}
 
